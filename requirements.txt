@@ -17,5 +17,4 @@ certifi
 jax
 numpyro
 arviz
-openTSNE
-wandb
+textstat
