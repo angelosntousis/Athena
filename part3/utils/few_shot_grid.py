@@ -32,6 +32,7 @@ Usage (from the repository root):
     python part3/utils/few_shot_grid.py --fraction 0.5                       # the full grid on the shuffled half
     python part3/utils/few_shot_grid.py --framing mcq --k 1 --limit 16 --folds 0 --show_prompt   # a quick check
     python part3/utils/few_shot_grid.py --fraction 0.5 --summarise_only
+    python part3/utils/few_shot_grid.py --span 0.5 1 --zero_shot_fraction 0.5   # the other half, same demonstrations
 
 Outputs (<tag> is the model name, plus _frac-<f> for a fraction):
     part3/predictions/few-shot/<tag>/<config>_fold-<k>.jsonl   one line per review
@@ -59,6 +60,8 @@ from prompt_grid import (
     clean,
     config_name,
     cross_validation_split,
+    fold_span,
+    run_tag,
     parse_answer,
     score,
 )
@@ -207,6 +210,8 @@ if __name__ == "__main__":
     p.add_argument("--split_seed", type=int, default=0)
     p.add_argument("--demo_seed", type=int, default=0)
     p.add_argument("--fraction", type=float, default=1.0, help="score only this (shuffled) share of each fold")
+    p.add_argument("--span", nargs=2, type=float, default=None, metavar=("START", "END"),
+                   help="score ids[START*n:END*n] of each fold instead, e.g. 0.5 1 for the second half")
     p.add_argument("--zero_shot_fraction", type=float, default=None,
                    help="which zero-shot run supplies the hard demonstrations (default: --fraction)")
     p.add_argument("--device", default="cuda")
@@ -218,9 +223,10 @@ if __name__ == "__main__":
     args = p.parse_args()
 
     def tag_for(fraction):
-        return args.model_name if fraction == 1.0 else f"{args.model_name}_frac-{fraction:g}"
+        return run_tag(args.model_name, 0.0, fraction)
 
-    tag = tag_for(args.fraction)
+    start, end = args.span if args.span else (0.0, args.fraction)
+    tag = run_tag(args.model_name, start, end)
     out_dir = ROOT / "part3" / "predictions" / "few-shot" / tag
     out_dir.mkdir(parents=True, exist_ok=True)
     setting = {"direct": (args.direct_role, args.direct_quotes), "mcq": (args.mcq_role, args.mcq_quotes)}
@@ -231,11 +237,12 @@ if __name__ == "__main__":
         labels = np.array(data["label"])
         all_folds = cross_validation_split(list(zip(texts, labels)), k=args.k_folds, seed=args.split_seed)
         short = {i for i, t in enumerate(texts) if len(t.split()) <= args.max_demo_words}
-        zs_dir = ROOT / "part3" / "predictions" / "zero-shot" / tag_for(args.zero_shot_fraction or args.fraction)
+        # hard demonstrations: keep the same zero-shot run for every span of a fold, so its demonstrations match
+        zs_dir = ROOT / "part3" / "predictions" / "zero-shot" / tag_for(args.zero_shot_fraction or end)
 
         gen = Generation(args.model_name, device=args.device, max_new_tokens=args.max_new_tokens)
         for fold in args.folds:
-            ids = all_folds[fold][:round(len(all_folds[fold]) * args.fraction)]
+            ids = fold_span(all_folds[fold], start, end)
             ids = ids[:args.limit] if args.limit else ids
             train_folds = [f for f in range(args.k_folds) if f != fold]
             train_ids = set(itertools.chain.from_iterable(all_folds[f] for f in train_folds))
@@ -260,10 +267,10 @@ if __name__ == "__main__":
                         if args.show_prompt:
                             print(gen.tokenizer.decode(gen.prompt_ids(
                                 few_shot_messages(texts[ids[0]], demo_ids, texts, labels, framing, role, quotes))))
-                        start = time.time()
+                        t0 = time.time()
                         results = run_fold(gen, texts, labels, ids, demo_ids, framing, role, quotes,
                                            args.batch_size, desc=f"{name} fold {fold}")
-                        row = score(name, framing, role, quotes, fold, results, time.time() - start)
+                        row = score(name, framing, role, quotes, fold, results, time.time() - t0)
                         row.update(pool_size=len(pools[selection]), demo_ids=demo_ids,
                                    demo_labels=[int(labels[i]) for i in demo_ids])
                         print(json.dumps(row))

@@ -26,6 +26,8 @@ Usage (from the repository root):
     python part3/utils/prompt_grid.py --model_name qwen3.5-0.8b                     # the full grid, all folds
     python part3/utils/prompt_grid.py --framing mcq --role bot --limit 32 --folds 0 # a quick check
     python part3/utils/prompt_grid.py --fraction 0.5                                # a shuffled half, same folds
+    python part3/utils/prompt_grid.py --span 0.5 1                                  # the other half
+    python part3/utils/merge_spans.py --kind zero-shot --parts frac-0.5 span-0.5-1  # the two halves -> full folds
     python part3/utils/prompt_grid.py --summarise_only                              # rebuild the CSVs
 
 Outputs:
@@ -52,6 +54,21 @@ from tqdm import tqdm
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def run_tag(model_name, start=0.0, end=1.0):
+    """Output name for scoring ids[start*n:end*n] of every fold: the model name for whole folds,
+    <model>_frac-<end> for a first share, <model>_span-<start>-<end> otherwise."""
+    if (start, end) == (0.0, 1.0):
+        return model_name
+    if start == 0.0:
+        return f"{model_name}_frac-{end:g}"
+    return f"{model_name}_span-{start:g}-{end:g}"
+
+
+def fold_span(ids, start, end):
+    n = len(ids)
+    return ids[round(n * start):round(n * end)]
 
 MODELS = {
     "qwen3.5-0.8b": "Qwen/Qwen3.5-0.8B",
@@ -136,6 +153,11 @@ def parse_answer(text, framing):
         m = re.match(r"^[\s\*\(\[\"']*(?:option\s+|answer:?\s*)?([AB])\b", t, flags=re.IGNORECASE)
         if m:
             return MCQ_LETTER_TO_LABEL[m.group(1).upper()]
+        # an explanation first (larger models), ending with e.g. "Answer: **A. Positive**": take the last stated option
+        stated = re.findall(r"\b([AB])\.\s*\**\s*(?:positive|negative)\b|answer\W{0,6}([AB])\b", t, flags=re.IGNORECASE)
+        if stated:
+            letter = next(x for x in stated[-1] if x)
+            return MCQ_LETTER_TO_LABEL[letter.upper()]
     # direct framing, or an mcq answer that spells the option out: take the label word that appears first
     low = t.lower()
     pos, neg = low.find("positive"), low.find("negative")
@@ -307,11 +329,15 @@ if __name__ == "__main__":
     p.add_argument("--fraction", type=float, default=1.0,
                    help="score only this share of each fold (its first ids, which cross_validation_split has "
                         "shuffled), e.g. 0.5 for a random half of the training data; saved under <model>_frac-<f>")
+    p.add_argument("--span", nargs=2, type=float, default=None, metavar=("START", "END"),
+                   help="score ids[START*n:END*n] of each fold instead (e.g. 0.5 1 for the second half); "
+                        "saved under <model>_span-<START>-<END>")
     p.add_argument("--output_path", default=str(ROOT / "part3" / "predictions" / "zero-shot"))
     p.add_argument("--summarise_only", action="store_true")
     args = p.parse_args()
 
-    tag = args.model_name if args.fraction == 1.0 else f"{args.model_name}_frac-{args.fraction:g}"
+    start, end = args.span if args.span else (0.0, args.fraction)
+    tag = run_tag(args.model_name, start, end)
     out_dir = Path(args.output_path) / tag
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -320,7 +346,7 @@ if __name__ == "__main__":
         texts = [clean(t) for t in data["text"]]
         labels = np.array(data["label"])
         all_folds = cross_validation_split(list(zip(texts, labels)), k=args.k, seed=args.split_seed)
-        fold_ids = {f: all_folds[f][:round(len(all_folds[f]) * args.fraction)] for f in args.folds}
+        fold_ids = {f: fold_span(all_folds[f], start, end) for f in args.folds}
 
         gen = Generation(args.model_name, device=args.device, max_new_tokens=args.max_new_tokens)
         for framing, role, quotes, sep in itertools.product(args.framing, args.role, args.quotes, args.sep):

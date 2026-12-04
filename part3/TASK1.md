@@ -37,7 +37,7 @@ Answer:
 
 As shown in (https://arxiv.org/pdf/2310.11324v1), the wording, spacing and formatting of the prompt might lead to considerable change of performance. For that reason, we generate multiple prompts and compare their performance. For answer generation, we choose the option with the largest probability according to the model prediction. We also let the model generate the whole answer to investigate whether model's free from output coincides with probability-chosen answer.
 
-Results so far: Qwen3.5-0.8B, 5-fold CV on a shuffled half of the IMDb training set (2,500 reviews per fold, same folds as Parts 1 and 2), greedy decoding. Comparisons use a correlated t-test with ROPE ±0.5 points. Code: [prompt_grid.py](utils/prompt_grid.py), [few_shot_grid.py](utils/few_shot_grid.py); numbers: [results](results/).
+Results: Qwen3.5-0.8B, 5-fold CV on the full IMDb training set (25,000 reviews, same folds as Parts 1 and 2), greedy decoding. Comparisons use a correlated t-test with ROPE ±0.5 points. Code: [prompt_grid.py](utils/prompt_grid.py), [few_shot_grid.py](utils/few_shot_grid.py); numbers: [results](results/).
 
 Zero-shot, the generated answer and the highest-probability answer agree on 97–100% of reviews, and their accuracies are within ~1 point (few-shot multiple choice: up to ~3 points apart). Reported accuracies use the generated answer.
 
@@ -45,20 +45,21 @@ Zero-shot, the generated answer and the highest-probability answer agree on 97�
 
 Yes. Zero-shot grid: framing (direct / multiple choice) × role system prompt (yes / no) × review in `"""` quotes (yes / no).
 
-- Framing matters most: multiple choice 0.896 vs direct 0.861 on average.
-- Best: **multiple choice, no role, with quotes: 0.909 ± 0.005**. Adding the role (−1.5 points) or removing the quotes (−1.1 points) are both worse beyond the ROPE (P ≥ 0.95).
-- Formatting, multiple choice without the role: a space or a new line after `Review:` makes no difference (+0.1 points, P(ROPE) = 0.99). A single `"` performs like no quotes (0.897) and is 1.2 points below `"""` (P = 0.99); only triple quotes help.
-- Effects depend on the framing: quotes help multiple choice (+1 point) but hurt direct (−3.6 points, more "negative" answers); the role helps direct (+0.6 points, no unparseable answers) but hurts multiple choice (−1.3 points).
+- Framing matters most: multiple choice 0.900 vs direct 0.864 on average.
+- Best: **multiple choice, no role, with quotes: 0.910 ± 0.003**. Adding the role (−1.6 points, P = 1.00) or removing the quotes (−1.0 points, P = 0.94) makes it worse beyond the ROPE.
+- Formatting, multiple choice without the role: a space or a new line after `Review:` makes no difference (+0.1 points, P(ROPE) = 0.99). A single `"` performs like no quotes (0.900) and is 1.0 points below `"""` (P = 0.98); only triple quotes help.
+- Effects depend on the framing: quotes help multiple choice (+0.8 to +1.0 points) but hurt direct (−3.7 points, more "negative" answers); the role helps direct (+0.5 points, no unparseable answers) but hurts multiple choice (−1.5 points).
+- Compared with Part 1: bigram NB logistic regression scores 0.919 on the same folds, 0.9 points above the best prompt (P = 0.91). The LLM mostly loses on mixed reviews with low ratings and on long reviews. Qwen3.5-2B with the same prompt scores **0.926 ± 0.004**: +1.6 points over 0.8B (P = 1.00) and +0.7 points over bigram NB (P = 0.98), better on every fold. It writes a short explanation before the answer, so it needs about 13× the inference time of 0.8B; it still trails NB on reviews over 400 words (0.913 vs 0.928).
 
 ## Do the number, order or particular choice of the examples/demonstrations affect classification performance?
 
 Yes, mostly for the worse. Few-shot grid, with the best zero-shot prompt of each framing: 1 or 2 examples per class × random order or positives first × random examples or ones the zero-shot prompt got wrong. Examples come from the training folds only.
 
-- No few-shot setup beats multiple-choice zero-shot. Best few-shot: direct, 2 per class, random order, hard examples: 0.901 ± 0.015 (vs 0.881 direct zero-shot).
+- No few-shot setup beats multiple-choice zero-shot. Best few-shot: direct, 2 per class, random order, hard examples: 0.902 ± 0.013 (vs 0.884 direct zero-shot; vs 0.910 multiple-choice zero-shot, P(zero-shot better) = 0.64, P(ROPE) = 0.27).
 - Number: 2 per class helps direct (+1.5 points) but hurts multiple choice (−5.5 points).
-- Order: random order beats positives first (+2.6 points direct, +1.3 multiple choice). The last example's label pulls predictions towards it.
-- Choice: hard examples beat random ones slightly (+1.0 to +1.6 points). Which examples are drawn matters most: the spread over folds is 2–9 points, vs 0.5 for zero-shot.
-- Why: the examples push the model to answer "negative" (only 23–45% positive predictions on a balanced set). The model still ranks reviews as well as zero-shot does (ROC AUC ≈ 0.96–0.97 in both cases), so this is label bias, not lost ability. For multiple choice it adds to a shift towards answering letter "B" (= Negative), which is why multiple choice collapses.
+- Order: random order beats positives first (+2.7 points direct, +1.3 multiple choice). The last example's label pulls predictions towards it.
+- Choice: hard examples beat random ones slightly (+1.0 to +1.7 points). Which examples are drawn matters most: the spread over folds is 1.3–9 points, vs 0.3 for zero-shot.
+- Why: the examples push the model to answer "negative" (on average 39% positive predictions for direct and 31% for multiple choice, on a balanced set). The model still ranks reviews as well as zero-shot does (ROC AUC ≈ 0.96–0.97 in both cases), so this is label bias, not lost ability. For multiple choice it adds to a shift towards answering letter "B" (= Negative), which is why multiple choice collapses.
 
 ## Do sampling parameters used in generation affect classification performance?
 

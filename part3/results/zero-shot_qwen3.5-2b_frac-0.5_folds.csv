@@ -1,0 +1,6 @@
+config,framing,role,quotes,sep,fold,n,accuracy,macro_f1,invalid_rate,predicted_positive_rate,logprob_accuracy,logprob_macro_f1,agreement_generated_logprob
+mcq_role-none_quotes-triple,mcq,none,triple,space,0,2500,0.9148,0.9147996591986367,0.0,0.4848,0.8384,0.8348999853535036,0.8476
+mcq_role-none_quotes-triple,mcq,none,triple,space,1,2500,0.9308,0.9307342917785528,0.0,0.4684,0.8596,0.8579055751375078,0.8568
+mcq_role-none_quotes-triple,mcq,none,triple,space,2,2500,0.9228,0.9228667787650054,0.0004,0.464,0.8428,0.8404563937688845,0.8376
+mcq_role-none_quotes-triple,mcq,none,triple,space,3,2500,0.9284,0.9284667441940249,0.0004,0.4664,0.8492,0.847538264660308,0.8472
+mcq_role-none_quotes-triple,mcq,none,triple,space,4,2500,0.9268,0.9266447803552317,0.0,0.4648,0.8504,0.8489373266010543,0.8524
