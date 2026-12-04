@@ -8,8 +8,12 @@ Adapted from part3/utils/generate.py. Every prompt is one combination of three i
               bot     system message "You are a bot that classifies the sentiment of movie reviews."
     quotes    none    Review: <text>
               triple  Review: \"\"\"<text>\"\"\"
+              single  Review: "<text>"                  (not in the default grid; --quotes single)
+    sep       space   "Review: <text>"
+              newline "Review:\\n<text>"                (not in the default grid; --sep newline)
 
-so the full grid has 2 x 2 x 2 = 8 configurations. Zero-shot prompting trains nothing, so the folds only partition
+so the default grid has 2 x 2 x 2 = 8 configurations (quotes none/triple, sep space). Configurations with the
+newline separator get a "_sep-newline" suffix; the space separator has none, so older outputs keep their names. Zero-shot prompting trains nothing, so the folds only partition
 the 25,000 training reviews into the same five validation sets as Parts 1 and 2 (cross_validation_split, k=5,
 seed 0); the spread over folds is the experimental uncertainty.
 
@@ -57,7 +61,11 @@ MODELS = {
 
 FRAMINGS = ["direct", "mcq"]
 ROLES = ["none", "bot"]
-QUOTES = ["none", "triple"]
+QUOTES = ["none", "triple"]            # default grid
+ALL_QUOTES = ["none", "triple", "single"]
+SEPS = ["space", "newline"]
+QUOTE_MARKS = {"none": "", "triple": '"""', "single": '"'}
+SEP_TEXT = {"space": " ", "newline": "\n"}
 
 ROLE_TEXT = "You are a bot that classifies the sentiment of movie reviews."
 
@@ -88,18 +96,28 @@ def clean(text):
 # Prompts
 # ---------------------------------------------------------------------------------------------------------------------
 
-def config_name(framing, role, quotes):
-    return f"{framing}_role-{role}_quotes-{quotes}"
+def config_name(framing, role, quotes, sep="space"):
+    name = f"{framing}_role-{role}_quotes-{quotes}"
+    return name if sep == "space" else f"{name}_sep-{sep}"
 
 
-def build_messages(review, framing, role, quotes):
-    shown = f'"""{review}"""' if quotes == "triple" else review
+def parse_config_name(name):
+    """(framing, role, quotes, sep) from a configuration name."""
+    parts = name.split("_")
+    sep = parts[3].removeprefix("sep-") if len(parts) > 3 else "space"
+    return parts[0], parts[1].removeprefix("role-"), parts[2].removeprefix("quotes-"), sep
+
+
+def build_messages(review, framing, role, quotes, sep="space"):
+    mark = QUOTE_MARKS[quotes]
+    shown = f"{mark}{review}{mark}"
+    review_line = f"Review:{SEP_TEXT[sep]}{shown}"
     if framing == "direct":
-        user = f"Classify this movie review as positive or negative.\n\nReview: {shown}\n\nAnswer:"
+        user = f"Classify this movie review as positive or negative.\n\n{review_line}\n\nAnswer:"
     elif framing == "mcq":
         user = (
             "What is the sentiment of this movie review? Pick a correct option.\n\n"
-            f"Review: {shown}\n\n"
+            f"{review_line}\n\n"
             "Options:\nA. Positive\nB. Negative\n\nAnswer:"
         )
     else:
@@ -191,8 +209,8 @@ class Generation:
 # Runs
 # ---------------------------------------------------------------------------------------------------------------------
 
-def run_config(gen, texts, labels, fold_ids, framing, role, quotes, out_dir, batch_size, limit=None):
-    name = config_name(framing, role, quotes)
+def run_config(gen, texts, labels, fold_ids, framing, role, quotes, out_dir, batch_size, limit=None, sep="space"):
+    name = config_name(framing, role, quotes, sep)
     rows = []
     for fold, ids in fold_ids.items():
         path = out_dir / f"{name}_fold-{fold}.jsonl"
@@ -200,7 +218,7 @@ def run_config(gen, texts, labels, fold_ids, framing, role, quotes, out_dir, bat
             print(f"skip {path.name} (exists)")
             continue
         ids = ids[:limit] if limit else ids
-        prompts = {i: gen.prompt_ids(build_messages(texts[i], framing, role, quotes)) for i in ids}
+        prompts = {i: gen.prompt_ids(build_messages(texts[i], framing, role, quotes, sep)) for i in ids}
         # longest first, so that padding is small and an out-of-memory error shows up at once
         order = sorted(ids, key=lambda i: -len(prompts[i]))
         results = {}
@@ -224,17 +242,18 @@ def run_config(gen, texts, labels, fold_ids, framing, role, quotes, out_dir, bat
             with open(path, "w") as f:
                 for i in ids:
                     f.write(json.dumps(results[i]) + "\n")
-        rows.append(score(name, framing, role, quotes, fold, [results[i] for i in ids], seconds))
+        rows.append(score(name, framing, role, quotes, fold, [results[i] for i in ids], seconds, sep=sep))
         print(json.dumps(rows[-1]))
     return rows
 
 
-def score(name, framing, role, quotes, fold, results, seconds=None):
+def score(name, framing, role, quotes, fold, results, seconds=None, sep="space"):
     gold = [r["label"] for r in results]
     pred = [r["predicted_label"] for r in results]
     lp = [r["logprob_label"] for r in results]
     return {
-        "config": name, "framing": framing, "role": role, "quotes": quotes, "fold": fold, "n": len(results),
+        "config": name, "framing": framing, "role": role, "quotes": quotes, "sep": sep, "fold": fold,
+        "n": len(results),
         "accuracy": accuracy_score(gold, pred),
         "macro_f1": f1_score(gold, pred, average="macro", labels=[0, 1]),
         "invalid_rate": float(np.mean([p == -1 for p in pred])),
@@ -251,10 +270,9 @@ def summarise(model_name, out_dir):
     rows = []
     for path in sorted(out_dir.glob("*_fold-*.jsonl")):
         name, fold = path.stem.rsplit("_fold-", 1)
-        framing, role, quotes = name.split("_")
+        framing, role, quotes, sep = parse_config_name(name)
         results = [json.loads(line) for line in open(path)]
-        rows.append(score(name, framing, role.removeprefix("role-"), quotes.removeprefix("quotes-"),
-                          int(fold), results))
+        rows.append(score(name, framing, role, quotes, int(fold), results, sep=sep))
     if not rows:
         return None
     folds = pd.DataFrame(rows).drop(columns="seconds").sort_values(["config", "fold"])
@@ -263,9 +281,10 @@ def summarise(model_name, out_dir):
     folds.to_csv(res / f"zero-shot_{model_name}_folds.csv", index=False)
     metrics = ["accuracy", "macro_f1", "invalid_rate", "predicted_positive_rate",
                "logprob_accuracy", "logprob_macro_f1", "agreement_generated_logprob"]
-    summary = folds.groupby(["config", "framing", "role", "quotes"])[metrics].agg(["mean", "std"])
+    keys = ["config", "framing", "role", "quotes", "sep"]
+    summary = folds.groupby(keys)[metrics].agg(["mean", "std"])
     summary.columns = [f"{m}_{s}" for m, s in summary.columns]
-    summary.insert(0, "folds", folds.groupby(["config", "framing", "role", "quotes"]).size())
+    summary.insert(0, "folds", folds.groupby(keys).size())
     summary = summary.reset_index().sort_values("accuracy_mean", ascending=False)
     summary.to_csv(res / f"zero-shot_{model_name}_summary.csv", index=False)
     return summary
@@ -276,7 +295,8 @@ if __name__ == "__main__":
     p.add_argument("--model_name", default="qwen3.5-0.8b", choices=list(MODELS))
     p.add_argument("--framing", nargs="+", default=FRAMINGS, choices=FRAMINGS)
     p.add_argument("--role", nargs="+", default=ROLES, choices=ROLES)
-    p.add_argument("--quotes", nargs="+", default=QUOTES, choices=QUOTES)
+    p.add_argument("--quotes", nargs="+", default=QUOTES, choices=ALL_QUOTES)
+    p.add_argument("--sep", nargs="+", default=["space"], choices=SEPS, help="what follows 'Review:'")
     p.add_argument("--folds", nargs="+", type=int, default=list(range(5)))
     p.add_argument("--k", type=int, default=5)
     p.add_argument("--split_seed", type=int, default=0)
@@ -303,8 +323,9 @@ if __name__ == "__main__":
         fold_ids = {f: all_folds[f][:round(len(all_folds[f]) * args.fraction)] for f in args.folds}
 
         gen = Generation(args.model_name, device=args.device, max_new_tokens=args.max_new_tokens)
-        for framing, role, quotes in itertools.product(args.framing, args.role, args.quotes):
-            run_config(gen, texts, labels, fold_ids, framing, role, quotes, out_dir, args.batch_size, args.limit)
+        for framing, role, quotes, sep in itertools.product(args.framing, args.role, args.quotes, args.sep):
+            run_config(gen, texts, labels, fold_ids, framing, role, quotes, out_dir, args.batch_size, args.limit,
+                       sep=sep)
 
     if args.limit is None:
         summary = summarise(tag, out_dir)
