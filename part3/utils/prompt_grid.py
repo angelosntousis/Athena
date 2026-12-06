@@ -11,20 +11,32 @@ Adapted from part3/utils/generate.py. Every prompt is one combination of three i
               single  Review: "<text>"                  (not in the default grid; --quotes single)
     sep       space   "Review: <text>"
               newline "Review:\\n<text>"                (not in the default grid; --sep newline)
+    instr     pick    mcq instruction "Pick a correct option."
+              letter  mcq instruction "Answer with one letter."  (not in the default grid; --instr letter; mcq only)
 
-so the default grid has 2 x 2 x 2 = 8 configurations (quotes none/triple, sep space). Configurations with the
-newline separator get a "_sep-newline" suffix; the space separator has none, so older outputs keep their names. Zero-shot prompting trains nothing, so the folds only partition
+so the default grid has 2 x 2 x 2 = 8 configurations (quotes none/triple, sep space, instr pick). Configurations with
+the newline separator get a "_sep-newline" suffix and those with the one-letter instruction an "_instr-letter" suffix;
+the defaults add none, so older outputs keep their names. Zero-shot prompting trains nothing, so the folds only partition
 the 25,000 training reviews into the same five validation sets as Parts 1 and 2 (cross_validation_split, k=5,
 seed 0); the spread over folds is the experimental uncertainty.
 
-Each review is answered by greedy decoding (do_sample=False). Two predictions are stored:
+Each review is answered by greedy decoding (do_sample=False) unless --sample is given: then each review gets one
+sampled answer (seeded per fold) for every temperature and every truncation method: each --top_p value with top-k off
+(k0) and each --top_k value with top-p off (p1), never the two together; with neither, plain sampling (p1, k0). Saved
+with an "_sample-t<T>-p<P>-k<K>" suffix. Two predictions are stored:
     generated  the label parsed from the generated text (-1 when it names no label; counted as wrong)
     logprob    the label whose answer token has the higher probability at the first generated position
-               (max over "Positive"/"positive" etc. for direct, "A"/"B" for mcq); always valid
+               (max over "Positive"/"positive" etc. for direct, "A"/"B" for mcq); always valid. It uses the model's
+               raw logits, so it does not depend on the sampling settings
 
 Usage (from the repository root):
     python part3/utils/prompt_grid.py --model_name qwen3.5-0.8b                     # the full grid, all folds
     python part3/utils/prompt_grid.py --framing mcq --role bot --limit 32 --folds 0 # a quick check
+    python part3/utils/prompt_grid.py --model_name qwen3.5-2b --framing mcq --role none --quotes triple \\
+        --instr letter --max_new_tokens 256                                         # 2B, one-letter instruction
+    python part3/utils/prompt_grid.py --framing mcq --role none --quotes triple --sample \\
+        --top_p 0.5 0.8 0.95 --top_k 5 20 50                                        # 3 top-p + 3 top-k runs
+    CUDA_VISIBLE_DEVICES=1 python part3/utils/prompt_grid.py ... --shard 1 2        # half the runs, on GPU 1
     python part3/utils/prompt_grid.py --fraction 0.5                                # a shuffled half, same folds
     python part3/utils/prompt_grid.py --span 0.5 1                                  # the other half
     python part3/utils/merge_spans.py --kind zero-shot --parts frac-0.5 span-0.5-1  # the two halves -> full folds
@@ -51,7 +63,7 @@ import torch
 from datasets import load_dataset
 from sklearn.metrics import accuracy_score, f1_score
 from tqdm import tqdm
-from transformers import AutoModelForCausalLM, AutoTokenizer
+from transformers import AutoModelForCausalLM, AutoTokenizer, set_seed
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -83,6 +95,8 @@ ALL_QUOTES = ["none", "triple", "single"]
 SEPS = ["space", "newline"]
 QUOTE_MARKS = {"none": "", "triple": '"""', "single": '"'}
 SEP_TEXT = {"space": " ", "newline": "\n"}
+INSTRS = ["pick", "letter"]
+INSTR_TEXT = {"pick": "Pick a correct option.", "letter": "Answer with one letter."}
 
 ROLE_TEXT = "You are a bot that classifies the sentiment of movie reviews."
 
@@ -113,19 +127,33 @@ def clean(text):
 # Prompts
 # ---------------------------------------------------------------------------------------------------------------------
 
-def config_name(framing, role, quotes, sep="space"):
+def sampling_tag(sampling):
+    """'greedy', or e.g. 't1-p0.9-k50' for {"temperature": 1, "top_p": 0.9, "top_k": 50}."""
+    if not sampling:
+        return "greedy"
+    return f"t{sampling['temperature']:g}-p{sampling['top_p']:g}-k{sampling['top_k']}"
+
+
+def config_name(framing, role, quotes, sep="space", instr="pick", sampling="greedy"):
     name = f"{framing}_role-{role}_quotes-{quotes}"
-    return name if sep == "space" else f"{name}_sep-{sep}"
+    if sep != "space":
+        name += f"_sep-{sep}"
+    if instr != "pick":
+        name += f"_instr-{instr}"
+    if sampling != "greedy":
+        name += f"_sample-{sampling}"
+    return name
 
 
 def parse_config_name(name):
-    """(framing, role, quotes, sep) from a configuration name."""
+    """(framing, role, quotes, sep, instr, sampling) from a configuration name."""
     parts = name.split("_")
-    sep = parts[3].removeprefix("sep-") if len(parts) > 3 else "space"
-    return parts[0], parts[1].removeprefix("role-"), parts[2].removeprefix("quotes-"), sep
+    extra = dict(part.split("-", 1) for part in parts[3:])
+    return (parts[0], parts[1].removeprefix("role-"), parts[2].removeprefix("quotes-"),
+            extra.get("sep", "space"), extra.get("instr", "pick"), extra.get("sample", "greedy"))
 
 
-def build_messages(review, framing, role, quotes, sep="space"):
+def build_messages(review, framing, role, quotes, sep="space", instr="pick"):
     mark = QUOTE_MARKS[quotes]
     shown = f"{mark}{review}{mark}"
     review_line = f"Review:{SEP_TEXT[sep]}{shown}"
@@ -133,7 +161,7 @@ def build_messages(review, framing, role, quotes, sep="space"):
         user = f"Classify this movie review as positive or negative.\n\n{review_line}\n\nAnswer:"
     elif framing == "mcq":
         user = (
-            "What is the sentiment of this movie review? Pick a correct option.\n\n"
+            f"What is the sentiment of this movie review? {INSTR_TEXT[instr]}\n\n"
             f"{review_line}\n\n"
             "Options:\nA. Positive\nB. Negative\n\nAnswer:"
         )
@@ -204,23 +232,28 @@ class Generation:
         return list(ids)
 
     @torch.inference_mode()
-    def generate_batch(self, batch_ids, framing):
+    def generate_batch(self, batch_ids, framing, sampling=None):
+        """Greedy answers, or sampled ones when sampling = {"temperature", "top_p", "top_k"}. Every sampling setting
+        is passed explicitly: Qwen3.5 ships no generation_config.json, so anything left out falls back to the
+        transformers defaults (e.g. top_k=50)."""
         padded = self.tokenizer.pad({"input_ids": batch_ids}, padding=True, return_tensors="pt")
         input_ids = padded["input_ids"].to(self.device)
         attention_mask = padded["attention_mask"].to(self.device)
+        decoding = dict(do_sample=True, **sampling) if sampling else dict(do_sample=False)
         out = self.model.generate(
             input_ids,
             attention_mask=attention_mask,
-            do_sample=False,
+            **decoding,
             max_new_tokens=self.max_new_tokens,
             num_beams=1,
             pad_token_id=self.tokenizer.pad_token_id,
-            output_scores=True,
+            output_logits=True,
             return_dict_in_generate=True,
         )
         texts = self.tokenizer.batch_decode(out.sequences[:, input_ids.shape[-1]:], skip_special_tokens=True)
-        # first generated position: compare the answer tokens of the two labels
-        logp = torch.log_softmax(out.scores[0].float(), dim=-1)
+        # first generated position: compare the answer tokens of the two labels. Raw logits, not the scores after
+        # top-k / top-p filtering, which would set the tokens outside the kept set to -inf
+        logp = torch.log_softmax(out.logits[0].float(), dim=-1)
         toks = self.label_tokens[framing]
         lp_pos = torch.logsumexp(logp[:, toks[1]], dim=-1)
         lp_neg = torch.logsumexp(logp[:, toks[0]], dim=-1)
@@ -231,8 +264,10 @@ class Generation:
 # Runs
 # ---------------------------------------------------------------------------------------------------------------------
 
-def run_config(gen, texts, labels, fold_ids, framing, role, quotes, out_dir, batch_size, limit=None, sep="space"):
-    name = config_name(framing, role, quotes, sep)
+def run_config(gen, texts, labels, fold_ids, framing, role, quotes, out_dir, batch_size, limit=None, sep="space",
+               instr="pick", sampling=None, seed=0):
+    tag = sampling_tag(sampling)
+    name = config_name(framing, role, quotes, sep, instr, tag)
     rows = []
     for fold, ids in fold_ids.items():
         path = out_dir / f"{name}_fold-{fold}.jsonl"
@@ -240,14 +275,15 @@ def run_config(gen, texts, labels, fold_ids, framing, role, quotes, out_dir, bat
             print(f"skip {path.name} (exists)")
             continue
         ids = ids[:limit] if limit else ids
-        prompts = {i: gen.prompt_ids(build_messages(texts[i], framing, role, quotes, sep)) for i in ids}
+        prompts = {i: gen.prompt_ids(build_messages(texts[i], framing, role, quotes, sep, instr)) for i in ids}
         # longest first, so that padding is small and an out-of-memory error shows up at once
         order = sorted(ids, key=lambda i: -len(prompts[i]))
         results = {}
+        set_seed(seed + fold)  # sampled answers are reproducible for a given batch size
         start_time = time.time()
         for s in tqdm(range(0, len(order), batch_size), desc=f"{name} fold {fold}"):
             chunk = order[s:s + batch_size]
-            gen_texts, lp_pos, lp_neg = gen.generate_batch([prompts[i] for i in chunk], framing)
+            gen_texts, lp_pos, lp_neg = gen.generate_batch([prompts[i] for i in chunk], framing, sampling)
             for i, t, p, n in zip(chunk, gen_texts, lp_pos, lp_neg):
                 results[i] = {
                     "id": i,
@@ -264,17 +300,19 @@ def run_config(gen, texts, labels, fold_ids, framing, role, quotes, out_dir, bat
             with open(path, "w") as f:
                 for i in ids:
                     f.write(json.dumps(results[i]) + "\n")
-        rows.append(score(name, framing, role, quotes, fold, [results[i] for i in ids], seconds, sep=sep))
+        rows.append(score(name, framing, role, quotes, fold, [results[i] for i in ids], seconds, sep=sep,
+                          instr=instr, sampling=tag))
         print(json.dumps(rows[-1]))
     return rows
 
 
-def score(name, framing, role, quotes, fold, results, seconds=None, sep="space"):
+def score(name, framing, role, quotes, fold, results, seconds=None, sep="space", instr="pick", sampling="greedy"):
     gold = [r["label"] for r in results]
     pred = [r["predicted_label"] for r in results]
     lp = [r["logprob_label"] for r in results]
     return {
-        "config": name, "framing": framing, "role": role, "quotes": quotes, "sep": sep, "fold": fold,
+        "config": name, "framing": framing, "role": role, "quotes": quotes, "sep": sep, "instr": instr, "sampling": sampling,
+        "fold": fold,
         "n": len(results),
         "accuracy": accuracy_score(gold, pred),
         "macro_f1": f1_score(gold, pred, average="macro", labels=[0, 1]),
@@ -288,22 +326,33 @@ def score(name, framing, role, quotes, fold, results, seconds=None, sep="space")
 
 
 def summarise(model_name, out_dir):
-    """Rebuild the per-fold and summary CSVs from every saved prediction file."""
+    """Rebuild the per-fold and summary CSVs from every saved prediction file. Configurations already in the per-fold
+    CSV but with no prediction files here (e.g. scored on another machine) keep their rows."""
     rows = []
     for path in sorted(out_dir.glob("*_fold-*.jsonl")):
         name, fold = path.stem.rsplit("_fold-", 1)
-        framing, role, quotes, sep = parse_config_name(name)
+        framing, role, quotes, sep, instr, sampling = parse_config_name(name)
         results = [json.loads(line) for line in open(path)]
-        rows.append(score(name, framing, role, quotes, int(fold), results, sep=sep))
+        rows.append(score(name, framing, role, quotes, int(fold), results, sep=sep, instr=instr, sampling=sampling))
     if not rows:
         return None
-    folds = pd.DataFrame(rows).drop(columns="seconds").sort_values(["config", "fold"])
+    folds = pd.DataFrame(rows).drop(columns="seconds")
     res = ROOT / "part3" / "results"
     res.mkdir(parents=True, exist_ok=True)
+    old_path = res / f"zero-shot_{model_name}_folds.csv"
+    if old_path.exists():
+        old = pd.read_csv(old_path)
+        old = old[~old["config"].isin(folds["config"])]
+        if "instr" not in old.columns:
+            old.insert(old.columns.get_loc("sep") + 1, "instr", "pick")
+        if "sampling" not in old.columns:
+            old.insert(old.columns.get_loc("instr") + 1, "sampling", "greedy")
+        folds = pd.concat([old, folds], ignore_index=True)
+    folds = folds.sort_values(["config", "fold"])
     folds.to_csv(res / f"zero-shot_{model_name}_folds.csv", index=False)
     metrics = ["accuracy", "macro_f1", "invalid_rate", "predicted_positive_rate",
                "logprob_accuracy", "logprob_macro_f1", "agreement_generated_logprob"]
-    keys = ["config", "framing", "role", "quotes", "sep"]
+    keys = ["config", "framing", "role", "quotes", "sep", "instr", "sampling"]
     summary = folds.groupby(keys)[metrics].agg(["mean", "std"])
     summary.columns = [f"{m}_{s}" for m, s in summary.columns]
     summary.insert(0, "folds", folds.groupby(keys).size())
@@ -319,6 +368,15 @@ if __name__ == "__main__":
     p.add_argument("--role", nargs="+", default=ROLES, choices=ROLES)
     p.add_argument("--quotes", nargs="+", default=QUOTES, choices=ALL_QUOTES)
     p.add_argument("--sep", nargs="+", default=["space"], choices=SEPS, help="what follows 'Review:'")
+    p.add_argument("--instr", nargs="+", default=["pick"], choices=INSTRS,
+                   help="mcq instruction: 'Pick a correct option.' or 'Answer with one letter.'")
+    p.add_argument("--sample", action="store_true", help="sample the answers over the grid below instead of greedy")
+    p.add_argument("--temperature", nargs="+", type=float, default=[1.0])
+    p.add_argument("--top_p", nargs="+", type=float, default=[], help="top-p values, each run with top-k off")
+    p.add_argument("--top_k", nargs="+", type=int, default=[], help="top-k values, each run with top-p off")
+    p.add_argument("--seed", type=int, default=0, help="sampling seed; fold k uses seed + k")
+    p.add_argument("--shard", nargs=2, type=int, default=(0, 1), metavar=("I", "N"),
+                   help="run only every N-th (configuration, fold) job starting at job I, e.g. one GPU each")
     p.add_argument("--folds", nargs="+", type=int, default=list(range(5)))
     p.add_argument("--k", type=int, default=5)
     p.add_argument("--split_seed", type=int, default=0)
@@ -349,11 +407,24 @@ if __name__ == "__main__":
         fold_ids = {f: fold_span(all_folds[f], start, end) for f in args.folds}
 
         gen = Generation(args.model_name, device=args.device, max_new_tokens=args.max_new_tokens)
-        for framing, role, quotes, sep in itertools.product(args.framing, args.role, args.quotes, args.sep):
-            run_config(gen, texts, labels, fold_ids, framing, role, quotes, out_dir, args.batch_size, args.limit,
-                       sep=sep)
+        # either top-p or top-k, never both: top_k=0 and top_p=1 switch the other one off
+        truncations = [(p_, 0) for p_ in args.top_p] + [(1.0, k) for k in args.top_k] or [(1.0, 0)]
+        samplings = [None] if not args.sample else [
+            {"temperature": t, "top_p": p_, "top_k": k}
+            for t, (p_, k) in itertools.product(args.temperature, truncations)]
+        jobs = [
+            (framing, role, quotes, sep, instr, sampling, fold)
+            for framing, role, quotes, sep, instr, sampling in itertools.product(
+                args.framing, args.role, args.quotes, args.sep, args.instr, samplings)
+            if framing == "mcq" or instr == "pick"  # the instruction choice exists for multiple choice only
+            for fold in fold_ids
+        ]
+        shard, n_shards = args.shard
+        for framing, role, quotes, sep, instr, sampling, fold in jobs[shard::n_shards]:
+            run_config(gen, texts, labels, {fold: fold_ids[fold]}, framing, role, quotes, out_dir, args.batch_size,
+                       args.limit, sep=sep, instr=instr, sampling=sampling, seed=args.seed)
 
-    if args.limit is None:
+    if args.limit is None and (args.summarise_only or args.shard[1] == 1):  # shards: --summarise_only afterwards
         summary = summarise(tag, out_dir)
         if summary is not None:
             with pd.option_context("display.width", 200, "display.max_columns", 20):
