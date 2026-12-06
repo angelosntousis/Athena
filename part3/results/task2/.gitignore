@@ -1,0 +1,11 @@
+# Keep downloaded experiment evidence locally; publish only curated results.
+*
+!.gitignore
+!retry-a100-v4/
+retry-a100-v4/*
+!retry-a100-v4/main/
+retry-a100-v4/main/*
+!retry-a100-v4/main/report/
+retry-a100-v4/main/report/*
+!retry-a100-v4/main/report/results.md
+!retry-a100-v4/main/report/folds.csv

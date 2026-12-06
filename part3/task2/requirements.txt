@@ -1,0 +1,6 @@
+# Install into a separate environment with the existing CUDA-compatible torch.
+# Validated Snellius base: Python 3.14.10, torch 2.15.0+cu132, transformers 5.26.0.
+peft==0.22.0
+bitsandbytes==0.50.2
+accelerate==1.16.0
+flash-linear-attention==0.6.1
