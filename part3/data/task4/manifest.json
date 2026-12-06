@@ -1,0 +1,25 @@
+{
+  "imdb": {
+    "repo": "stanfordnlp/imdb",
+    "split": "train",
+    "fold": 0,
+    "per_class": 250,
+    "seed": 4
+  },
+  "ood_amazon": {
+    "repo": "fancyzhx/amazon_polarity",
+    "revision": "9d9c45c18f8c3cf1b23a3c27917b60cbf28f3289",
+    "split": "test",
+    "test_size": 400000,
+    "kept_after_screen_filter": 322953,
+    "per_class": 1000,
+    "seed": 4,
+    "text_field": "content (the title is not shown)"
+  },
+  "ood_rotten_tomatoes": {
+    "repo": "cornell-movie-review-data/rotten_tomatoes",
+    "revision": "aa13bc287fa6fcab6daf52f0dfb9994269ffea28",
+    "split": "test",
+    "size": 1066
+  }
+}

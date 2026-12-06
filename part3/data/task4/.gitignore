@@ -1,0 +1,3 @@
+# Task 4 test sets are small and the analysis needs them: keep them in git despite the root *.jsonl/*.json rules
+!*.jsonl
+!manifest.json

@@ -1,0 +1,2 @@
+# Task 4 predictions are small and the analysis needs them: keep them in git despite the root *.jsonl rule
+!*.jsonl
