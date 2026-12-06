@@ -1,0 +1,3 @@
+# Task 3 tables cite these two small JSON files; the root .gitignore ignores *.json
+!estimates.json
+!part1_cpu_timing.json

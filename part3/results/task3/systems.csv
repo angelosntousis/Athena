@@ -1,0 +1,14 @@
+key,label,family,split_seed,scorer,fold_0,fold_1,fold_2,fold_3,fold_4,mean,fold_sd
+p1_bow,"LR, bag of words (P1)",Parts 1-2 (trained from scratch),0,classifier,0.861,0.874,0.8698,0.8664,0.8562,0.86548,0.007040738597618877
+p1_nb,"LR, tf-idf bigrams + NB (P1)",Parts 1-2 (trained from scratch),0,classifier,0.9122,0.9236,0.9214,0.9194,0.9164,0.9186,0.004451965857910403
+zs08,0.8B zero-shot,Part 3 prompting,0,generated answer,0.907,0.9118,0.9092,0.914,0.9074,0.90988,0.002981945673549419
+fs08,0.8B few-shot (2 per class),Part 3 prompting,0,generated answer,0.8812,0.8982,0.9054,0.9112,0.913,0.9018,0.012884874853874228
+zs2,2B zero-shot,Part 3 prompting,0,generated answer (explains first),0.9196,0.9316,0.927,0.926,0.9234,0.92552,0.00444207158879729
+zs08_ab,"0.8B zero-shot, A/B scoring",Part 3 prompting,0,A/B first-token probability,0.903,0.9104,0.9076,0.9126,0.9086,0.90844,0.0035871994647635446
+zs2_ab,"2B zero-shot, A/B scoring",Part 3 prompting,0,A/B first-token probability,0.8648,0.872,0.8614,0.866,0.866,0.8660400000000001,0.0038272705679112703
+lora08,0.8B LoRA,Part 3 LoRA,0,A/B first-token probability,0.9324,0.932,0.9336,0.9434,0.9328,0.93484,0.004821617985697336
+lora2,2B LoRA,Part 3 LoRA,0,A/B first-token probability,0.9432,0.9538,0.953,0.956,0.9484,0.9508800000000001,0.005108032889479046
+p1_nb_s3,"LR, tf-idf bigrams + NB (P1, seed 3)",Parts 1-2 (trained from scratch),3,classifier,0.9162,0.921,0.9202,0.9202,0.919,0.9193200000000001,0.0018846750383023651
+p1_mlp_s3,"MLP, tf-idf bigrams + NB (P1, seed 3)",Parts 1-2 (trained from scratch),3,classifier,0.9154,0.9248,0.9228,0.9244,0.9244,0.92236,0.003965854258542536
+p2_pool,"Embed-and-pool, tuned fastText (P2, seed 3)",Parts 1-2 (trained from scratch),3,classifier,0.8926,0.9006,0.8962,0.8956,0.9012,0.89724,0.0036149688795341084
+p2_lstm,"LSTM, frozen fastText (P2, seed 3)",Parts 1-2 (trained from scratch),3,classifier,0.894,0.9104,0.9018,0.9094,0.9038,0.90388,0.0066130174655749845

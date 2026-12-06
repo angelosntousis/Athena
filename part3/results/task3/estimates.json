@@ -1,0 +1,12 @@
+{
+  "mean_review_chars": 1325.06964,
+  "mean_word_tokens": 295.456,
+  "mean_distinct_word_tokens": 149.99236,
+  "chars_per_qwen_token": 4.641120995850621,
+  "mean_zero_shot_prompt_tokens_est": 345.5063768397062,
+  "mean_few_shot_prompt_tokens": 1131.97452,
+  "flops_0.8b_zero_shot_grid_all_configs": 1.4402052971207138e+17,
+  "flops_0.8b_few_shot_grid_all_configs": 5.570073505585479e+17,
+  "flops_0.8b_lora_training_per_fold": 2513812882247064.0,
+  "flops_0.8b_predict_one_fold": 2618555085674025.0
+}

@@ -1,0 +1,10 @@
+key,label,accuracy,params_at_inference,trainable_params,training_hardware,train_seconds_per_fold,train_peak_gib,inference_flops_per_review_est,note
+p1_bow,"LR, bag of words (P1)",0.86548,32001.0,32001,CPU,19.114720399997896,,299.98472,measured on a laptop CPU
+p1_nb,"LR, tf-idf bigrams + NB (P1)",0.9186,404948.0,404948,CPU,172.03606791999772,,630.0,measured on a laptop CPU
+p2_pool,"Embed-and-pool, tuned fastText (P2, seed 3)",0.89724,,17702,GPU,,,124040.8,embeddings also trained; time not logged
+p2_lstm,"LSTM, frozen fastText (P2, seed 3)",0.90388,55502.0,55502,GPU,,,30263298.400000002,plus frozen 300-d embeddings; time not logged
+zs08,0.8B zero-shot,0.90988,757889075.6302521,0,none,0.0,,523711017134.805,prompt only
+fs08,0.8B few-shot (2 per class),0.9018,757889075.6302521,0,none,0.0,,1715822245199.5967,4 demonstrations in every prompt
+zs2,2B zero-shot,0.92552,1889797752.8089888,0,none,0.0,,1305874349065.7048,lower bound: plus up to 256 generated tokens (Task 1: ~13x the 0.8B inference time)
+lora08,0.8B LoRA,0.93484,757889075.6302521,5411328,A100,343.6,1.93,523711017134.805,adapters can be merged: inference costs as the base model
+lora2,2B LoRA,0.9508800000000001,1889797752.8089888,8409600,A100,340.3,4.33,1305874349065.7048,adapters can be merged: inference costs as the base model

@@ -1,0 +1,130 @@
+{
+  "machine": {
+    "cpu": "Intel64 Family 6 Model 142 Stepping 10, GenuineIntel",
+    "logical_cores": 8
+  },
+  "lr_bigrams_nb": [
+    {
+      "split_seed": 0,
+      "fold": 0,
+      "num_features": 404947,
+      "accuracy": 0.9122,
+      "macro_f1": 0.912145090681676,
+      "train_time": 181.26640700001735,
+      "predict_time": 12.422015700023621,
+      "converged": false,
+      "epochs_run": 10,
+      "nonzero_weights": 402851
+    },
+    {
+      "split_seed": 0,
+      "fold": 1,
+      "num_features": 404810,
+      "accuracy": 0.9236,
+      "macro_f1": 0.9235773911353935,
+      "train_time": 197.10884840000654,
+      "predict_time": 15.200946299999487,
+      "converged": false,
+      "epochs_run": 10,
+      "nonzero_weights": 402723
+    },
+    {
+      "split_seed": 0,
+      "fold": 2,
+      "num_features": 404192,
+      "accuracy": 0.9214,
+      "macro_f1": 0.9213524056217861,
+      "train_time": 173.36228380000102,
+      "predict_time": 10.194158799975412,
+      "converged": false,
+      "epochs_run": 10,
+      "nonzero_weights": 402111
+    },
+    {
+      "split_seed": 0,
+      "fold": 3,
+      "num_features": 404590,
+      "accuracy": 0.9194,
+      "macro_f1": 0.9193902462197926,
+      "train_time": 151.47677479998674,
+      "predict_time": 11.714963499980513,
+      "converged": false,
+      "epochs_run": 10,
+      "nonzero_weights": 402522
+    },
+    {
+      "split_seed": 0,
+      "fold": 4,
+      "num_features": 406757,
+      "accuracy": 0.9164,
+      "macro_f1": 0.9163997859834521,
+      "train_time": 156.966025599977,
+      "predict_time": 9.075070599996252,
+      "converged": false,
+      "epochs_run": 10,
+      "nonzero_weights": 404692
+    }
+  ],
+  "lr_bow": [
+    {
+      "split_seed": 0,
+      "fold": 0,
+      "num_features": 32000,
+      "accuracy": 0.861,
+      "macro_f1": 0.8609498028788393,
+      "train_time": 20.94228709998424,
+      "predict_time": 3.8192492999951355,
+      "converged": false,
+      "epochs_run": 100,
+      "nonzero_weights": 29905
+    },
+    {
+      "split_seed": 0,
+      "fold": 1,
+      "num_features": 32000,
+      "accuracy": 0.874,
+      "macro_f1": 0.873955450814536,
+      "train_time": 18.62196339998627,
+      "predict_time": 5.192023200012045,
+      "converged": false,
+      "epochs_run": 100,
+      "nonzero_weights": 29913
+    },
+    {
+      "split_seed": 0,
+      "fold": 2,
+      "num_features": 32000,
+      "accuracy": 0.8698,
+      "macro_f1": 0.8697623613224221,
+      "train_time": 18.24371519999113,
+      "predict_time": 3.485638799989829,
+      "converged": false,
+      "epochs_run": 100,
+      "nonzero_weights": 29919
+    },
+    {
+      "split_seed": 0,
+      "fold": 3,
+      "num_features": 32000,
+      "accuracy": 0.8664,
+      "macro_f1": 0.866395810172607,
+      "train_time": 19.301009200018598,
+      "predict_time": 4.379399500001455,
+      "converged": false,
+      "epochs_run": 100,
+      "nonzero_weights": 29932
+    },
+    {
+      "split_seed": 0,
+      "fold": 4,
+      "num_features": 32000,
+      "accuracy": 0.8562,
+      "macro_f1": 0.8561998561998563,
+      "train_time": 18.46462710000924,
+      "predict_time": 3.3609445999900345,
+      "converged": false,
+      "epochs_run": 100,
+      "nonzero_weights": 29935
+    }
+  ]
+}
