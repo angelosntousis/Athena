@@ -15,13 +15,15 @@ cd "${ATHENA_REPO:-$HOME/Athena}"
 source "${ATHENA_ENV:-$HOME/athena-task2-env}/bin/activate"
 python -c "import sentencepiece, nltk" || { echo "Install first: pip install sentencepiece nltk"; exit 1; }
 
-# DIPPER is read straight from its folder in the course's cache (used by the tutorial). Our own Hugging Face home
-# stays separate: the course cache is shared and its settings files are not readable by us.
+# DIPPER is read straight from its snapshot folder: the course's cache if readable, otherwise our own download in
+# $HF_HOME/hub. Our Hugging Face home stays separate from the course cache, whose settings files we cannot read.
 COURSE_CACHE="${DIPPER_CACHE:-/projects/0/gusr0466/eilia/hf_cache}"
 export HF_HOME="${TASK4_HF_HOME:-/scratch-shared/$USER/athena-task4/hf}"
 mkdir -p "$HF_HOME"
 export HF_HUB_OFFLINE=1
-export NLTK_DATA="${NLTK_DATA:-/projects/0/gusr0466/eilia/nltk_data}"
+export NLTK_DATA="${NLTK_DATA:-/scratch-shared/$USER/athena-task4/nltk_data}"   # the course copy is not readable
+python -c "import nltk; nltk.data.find('tokenizers/punkt_tab/english/')" 2>/dev/null || {
+  echo "NLTK punkt_tab missing. On the login node run: python -m nltk.downloader -d $NLTK_DATA punkt_tab"; exit 1; }
 export TOKENIZERS_PARALLELISM=false
 export PYTHONUNBUFFERED=1
 
