@@ -14,11 +14,31 @@ set -euo pipefail
 cd "${ATHENA_REPO:-$HOME/Athena}"
 source "${ATHENA_ENV:-$HOME/athena-task2-env}/bin/activate"
 python -c "import sentencepiece, nltk" || { echo "Install first: pip install sentencepiece nltk"; exit 1; }
-# The course's copy of DIPPER and NLTK data (used by the tutorial's paraphrase.sh). If DIPPER is not there,
-# set DIPPER_HF_HOME to a folder of your own on /scratch-shared and allow downloads (about 45 GB).
-export HF_HOME="${DIPPER_HF_HOME:-/projects/0/gusr0466/eilia/hf_cache}"
-export HF_HUB_OFFLINE="${HF_HUB_OFFLINE:-1}"
+
+# DIPPER is read straight from its folder in the course's cache (used by the tutorial). Our own Hugging Face home
+# stays separate: the course cache is shared and its settings files are not readable by us.
+COURSE_CACHE="${DIPPER_CACHE:-/projects/0/gusr0466/eilia/hf_cache}"
+export HF_HOME="${TASK4_HF_HOME:-/scratch-shared/$USER/athena-task4/hf}"
+mkdir -p "$HF_HOME"
+export HF_HUB_OFFLINE=1
 export NLTK_DATA="${NLTK_DATA:-/projects/0/gusr0466/eilia/nltk_data}"
 export TOKENIZERS_PARALLELISM=false
 export PYTHONUNBUFFERED=1
-python -m part3.task4.paraphrase "$@"
+
+# newest local snapshot of a model repo that holds the given file, in the course cache or our own
+snapshot() {
+  for hub in "$COURSE_CACHE/hub" "$COURSE_CACHE" "$HF_HOME/hub"; do
+    for s in $(ls -dt "$hub/models--$1/snapshots/"*/ 2>/dev/null); do
+      [ -r "$s/$2" ] && { echo "$s"; return; }
+    done
+  done
+}
+MODEL=$(snapshot kalpeshk2011--dipper-paraphraser-xxl config.json)
+TOKENIZER=$(snapshot google--t5-v1_1-xxl spiece.model)
+[ -n "$MODEL" ] || { echo "DIPPER not found under $COURSE_CACHE or $HF_HOME/hub"; exit 1; }
+[ -n "$TOKENIZER" ] || { echo "T5 tokenizer not found. On the login node run:"
+  echo "  HF_HOME=$HF_HOME python -c \"from transformers import T5Tokenizer; T5Tokenizer.from_pretrained('google/t5-v1_1-xxl')\""
+  exit 1; }
+echo "DIPPER:    $MODEL"
+echo "tokenizer: $TOKENIZER"
+python -m part3.task4.paraphrase --model "$MODEL" --tokenizer "$TOKENIZER" "$@"
