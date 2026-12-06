@@ -1,0 +1,2 @@
+{"sets": ["imdb", "distractors", "ood_amazon", "ood_rotten_tomatoes"], "rows": 5066, "seconds": 1976.5265493392944, "gpu": "NVIDIA A100-SXM4-40GB", "revision": "15852e8c16360a2fea060d615a32b45270f8a8fc", "max_new_tokens": 256}
+{"sets": ["paraphrase"], "rows": 500, "seconds": 302.09004306793213, "gpu": "NVIDIA A100-SXM4-40GB", "revision": "15852e8c16360a2fea060d615a32b45270f8a8fc", "max_new_tokens": 256}
