@@ -13,6 +13,9 @@ Adapted from part3/utils/generate.py. Every prompt is one combination of three i
               newline "Review:\\n<text>"                (not in the default grid; --sep newline)
     instr     pick    mcq instruction "Pick a correct option."
               letter  mcq instruction "Answer with one letter."  (not in the default grid; --instr letter; mcq only)
+              keywords  mcq instruction to write the review's keywords for the answer first, then the answer
+                      (not in the default grid; --instr keywords; mcq only; the generated answer is parsed from
+                      the final "Answer: <letter>", so the logprob answer at the first position is not meaningful)
 
 so the default grid has 2 x 2 x 2 = 8 configurations (quotes none/triple, sep space, instr pick). Configurations with
 the newline separator get a "_sep-newline" suffix and those with the one-letter instruction an "_instr-letter" suffix;
@@ -95,8 +98,13 @@ ALL_QUOTES = ["none", "triple", "single"]
 SEPS = ["space", "newline"]
 QUOTE_MARKS = {"none": "", "triple": '"""', "single": '"'}
 SEP_TEXT = {"space": " ", "newline": "\n"}
-INSTRS = ["pick", "letter"]
-INSTR_TEXT = {"pick": "Pick a correct option.", "letter": "Answer with one letter."}
+INSTRS = ["pick", "letter", "keywords"]
+INSTR_TEXT = {
+    "pick": "Pick a correct option.",
+    "letter": "Answer with one letter.",
+    "keywords": ("First write the keywords from the review that make you think of a specific answer "
+                 "(\"Keywords: ...\"), then pick a correct option (\"Answer: A\" or \"Answer: B\")."),
+}
 
 ROLE_TEXT = "You are a bot that classifies the sentiment of movie reviews."
 
@@ -174,9 +182,16 @@ def build_messages(review, framing, role, quotes, sep="space", instr="pick"):
     return messages
 
 
-def parse_answer(text, framing):
+def parse_answer(text, framing, instr="pick"):
     """Label named by the generated text, or -1 when it names none."""
     t = text.strip()
+    if framing == "mcq" and instr == "keywords":
+        # keywords first, then "Answer: <letter>": the keywords may contain anything, so read only the stated answer
+        stated = re.findall(r"answer\W{0,6}([AB])\b", t, flags=re.IGNORECASE)
+        if stated:
+            return MCQ_LETTER_TO_LABEL[stated[-1].upper()]
+        rest = re.split(r"answer", t, flags=re.IGNORECASE)
+        return parse_answer(rest[-1], framing) if len(rest) > 1 else -1
     if framing == "mcq":
         m = re.match(r"^[\s\*\(\[\"']*(?:option\s+|answer:?\s*)?([AB])\b", t, flags=re.IGNORECASE)
         if m:
@@ -289,7 +304,7 @@ def run_config(gen, texts, labels, fold_ids, framing, role, quotes, out_dir, bat
                     "id": i,
                     "label": int(labels[i]),
                     "generated_string": t,
-                    "predicted_label": parse_answer(t, framing),
+                    "predicted_label": parse_answer(t, framing, instr),
                     "logprob_positive": p,
                     "logprob_negative": n,
                     "logprob_label": int(p > n),
@@ -369,7 +384,7 @@ if __name__ == "__main__":
     p.add_argument("--quotes", nargs="+", default=QUOTES, choices=ALL_QUOTES)
     p.add_argument("--sep", nargs="+", default=["space"], choices=SEPS, help="what follows 'Review:'")
     p.add_argument("--instr", nargs="+", default=["pick"], choices=INSTRS,
-                   help="mcq instruction: 'Pick a correct option.' or 'Answer with one letter.'")
+                   help="mcq instruction: 'Pick a correct option.', 'Answer with one letter.' or keywords first")
     p.add_argument("--sample", action="store_true", help="sample the answers over the grid below instead of greedy")
     p.add_argument("--temperature", nargs="+", type=float, default=[1.0])
     p.add_argument("--top_p", nargs="+", type=float, default=[], help="top-p values, each run with top-k off")

@@ -1,6 +1,11 @@
-config,framing,k,order,selection,role,quotes,fold,n,accuracy,macro_f1,invalid_rate,predicted_positive_rate,logprob_accuracy,logprob_macro_f1,agreement_generated_logprob,mean_prompt_tokens,demo_ids
-mcq_k-1_order-random_sel-random,mcq,1,random,random,none,triple,0,5000,0.9192,0.9191738123151901,0.0,0.4766,0.9158,0.9157473420888056,0.993,751.1452,19227 646
-mcq_k-1_order-random_sel-random,mcq,1,random,random,none,triple,1,5000,0.9344,0.9343556244020959,0.0,0.5242,0.9354,0.9353704022294049,0.9954,732.1316,1063 14771
-mcq_k-1_order-random_sel-random,mcq,1,random,random,none,triple,2,5000,0.9374,0.9373953697615476,0.0,0.504,0.9376,0.937599191285519,0.995,758.0806,1409 13429
-mcq_k-1_order-random_sel-random,mcq,1,random,random,none,triple,3,5000,0.9266,0.926370745006482,0.0,0.4522,0.9246,0.9243257535037277,0.9956,663.4124,9463 16639
-mcq_k-1_order-random_sel-random,mcq,1,random,random,none,triple,4,5000,0.9298,0.92970166950724,0.0,0.4664,0.9286,0.9284750287091619,0.9956,741.9294,1783 16683
+config,framing,k,order,selection,demo_seed,role,quotes,fold,n,accuracy,macro_f1,invalid_rate,predicted_positive_rate,logprob_accuracy,logprob_macro_f1,agreement_generated_logprob,mean_prompt_tokens,demo_ids
+mcq_k-1_order-random_sel-random,mcq,1,random,random,0,none,triple,0,5000,0.9192,0.9191738123151901,0.0,0.4766,0.9158,0.9157473420888056,0.993,751.1452,19227 646
+mcq_k-1_order-random_sel-random,mcq,1,random,random,0,none,triple,1,5000,0.9344,0.9343556244020959,0.0,0.5242,0.9354,0.9353704022294049,0.9954,732.1316,1063 14771
+mcq_k-1_order-random_sel-random,mcq,1,random,random,0,none,triple,2,5000,0.9374,0.9373953697615476,0.0,0.504,0.9376,0.937599191285519,0.995,758.0806,1409 13429
+mcq_k-1_order-random_sel-random,mcq,1,random,random,0,none,triple,3,5000,0.9266,0.926370745006482,0.0,0.4522,0.9246,0.9243257535037277,0.9956,663.4124,9463 16639
+mcq_k-1_order-random_sel-random,mcq,1,random,random,0,none,triple,4,5000,0.9298,0.92970166950724,0.0,0.4664,0.9286,0.9284750287091619,0.9956,741.9294,1783 16683
+mcq_k-2_order-random_sel-random,mcq,2,random,random,0,none,triple,0,5000,0.9282,0.9281999741519906,0.0,0.4952,0.9266,0.9265989400886949,0.9956,1246.1452,646 19227 19841 4346
+mcq_k-2_order-random_sel-random,mcq,2,random,random,0,none,triple,1,5000,0.9308,0.9307457046324319,0.0,0.4702,0.9282,0.9281254776202157,0.9958,1038.1316,4284 14771 1063 22384
+mcq_k-2_order-random_sel-random,mcq,2,random,random,0,none,triple,2,5000,0.9362,0.9361905025944062,0.0,0.4832,0.9358,0.9357855517491436,0.9972,1169.0806,14056 1409 6138 13429
+mcq_k-2_order-random_sel-random,mcq,2,random,random,0,none,triple,3,5000,0.9168,0.9163808472903616,0.0,0.4372,0.9166,0.9161580894113457,0.9982,1128.4124,2213 16639 9463 22755
+mcq_k-2_order-random_sel-random,mcq,2,random,random,0,none,triple,4,5000,0.9224,0.9221896006802394,0.0,0.4518,0.9216,0.9213568858225565,0.9964,1126.9294,1783 16683 12446 17809
