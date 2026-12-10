@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="270" viewBox="0 0 760 270" role="img" aria-label="LoRA accuracy before and after fine-tuning">
+<title>LoRA accuracy before and after fine-tuning</title>
+<style>
+text{font-family:system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;fill:#efefef}
+.ink2{fill:#9c9c9c} .b{font-weight:600}
+.grid{stroke:#303030;stroke-width:1} .axis{stroke:#474747;stroke-width:1}
+@keyframes slide{from{transform:translateX(var(--dx));opacity:0}to{transform:none;opacity:1}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.slide{animation:slide 1.1s cubic-bezier(.2,.8,.2,1) var(--t,0s) both}
+.fade{animation:fade .6s ease-out var(--t,0s) both}
+.draw{stroke-dasharray:1;animation:draw 1s cubic-bezier(.2,.8,.2,1) var(--t,0s) both}
+
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}</style>
+<text class="b" x="16" y="30" font-size="17">LoRA fine-tuning: same prompt, same scorer, before and after</text>
+<text class="ink2" x="16" y="52" font-size="13">100 optimizer updates (1,600 training reviews) per fold. Small dots are the five individual folds.</text>
+<circle cx="22" cy="78" r="6" fill="#191919" stroke="#6b6b6b" stroke-width="2.5"/><text class="ink2" x="34" y="82.5" font-size="12.5">Base model</text><circle cx="124" cy="78" r="6" fill="#338ced"/><text class="ink2" x="136" y="82.5" font-size="12.5">After LoRA</text><line x1="232" x2="232" y1="70" y2="86" stroke="#9c9c9c" stroke-width="1.5" stroke-dasharray="3 3"/><text class="ink2" x="242" y="82.5" font-size="12.5">2B prompted, scored on its generated answer (93.77%)</text>
+<line class="grid" x1="150.0" x2="150.0" y1="94" y2="216"/>
+<text class="ink2" x="150.0" y="234" font-size="12" text-anchor="middle">84%</text>
+<line class="grid" x1="241.7" x2="241.7" y1="94" y2="216"/>
+<text class="ink2" x="241.7" y="234" font-size="12" text-anchor="middle">86%</text>
+<line class="grid" x1="333.3" x2="333.3" y1="94" y2="216"/>
+<text class="ink2" x="333.3" y="234" font-size="12" text-anchor="middle">88%</text>
+<line class="grid" x1="425.0" x2="425.0" y1="94" y2="216"/>
+<text class="ink2" x="425.0" y="234" font-size="12" text-anchor="middle">90%</text>
+<line class="grid" x1="516.7" x2="516.7" y1="94" y2="216"/>
+<text class="ink2" x="516.7" y="234" font-size="12" text-anchor="middle">92%</text>
+<line class="grid" x1="608.3" x2="608.3" y1="94" y2="216"/>
+<text class="ink2" x="608.3" y="234" font-size="12" text-anchor="middle">94%</text>
+<line class="grid" x1="700.0" x2="700.0" y1="94" y2="216"/>
+<text class="ink2" x="700.0" y="234" font-size="12" text-anchor="middle">96%</text>
+<text class="b" x="16" y="125" font-size="14">Qwen3.5-0.8B</text>
+<circle cx="464.4" cy="120" r="3" fill="#6b6b6b" opacity=".55"/>
+<circle cx="482.7" cy="120" r="3" fill="#6b6b6b" opacity=".55"/>
+<circle cx="438.7" cy="120" r="3" fill="#6b6b6b" opacity=".55"/>
+<circle cx="472.7" cy="120" r="3" fill="#6b6b6b" opacity=".55"/>
+<circle cx="459.8" cy="120" r="3" fill="#6b6b6b" opacity=".55"/>
+<circle class="fade" style="--t:1.10s" cx="575.3" cy="120" r="3" fill="#338ced" opacity=".5"/>
+<circle class="fade" style="--t:1.10s" cx="623.9" cy="120" r="3" fill="#338ced" opacity=".5"/>
+<circle class="fade" style="--t:1.10s" cx="573.5" cy="120" r="3" fill="#338ced" opacity=".5"/>
+<circle class="fade" style="--t:1.10s" cx="571.7" cy="120" r="3" fill="#338ced" opacity=".5"/>
+<circle class="fade" style="--t:1.10s" cx="579.0" cy="120" r="3" fill="#338ced" opacity=".5"/>
+<line class="draw" style="--t:0.30s" pathLength="1" x1="471.7" x2="576.7" y1="120" y2="120" stroke="#338ced" stroke-width="2.5" stroke-linecap="round"/>
+<circle cx="463.7" cy="120" r="7" fill="#191919" stroke="#6b6b6b" stroke-width="2.5"/><text class="ink2" x="463.7" y="146" font-size="12.5" text-anchor="middle">90.84%</text>
+<g class="fade" style="--t:1.10s"><circle cx="584.7" cy="120" r="7.5" fill="#338ced" stroke="#191919" stroke-width="2"/><text class="b" x="584.7" y="146" font-size="12.5" text-anchor="middle">93.48%</text><text class="b" x="524.2" y="107" font-size="13" text-anchor="middle">+2.64 pp</text></g>
+<text class="b" x="16" y="195" font-size="14">Qwen3.5-2B</text>
+<circle cx="263.7" cy="190" r="3" fill="#6b6b6b" opacity=".55"/>
+<circle cx="296.7" cy="190" r="3" fill="#6b6b6b" opacity=".55"/>
+<circle cx="269.2" cy="190" r="3" fill="#6b6b6b" opacity=".55"/>
+<circle cx="269.2" cy="190" r="3" fill="#6b6b6b" opacity=".55"/>
+<circle cx="248.1" cy="190" r="3" fill="#6b6b6b" opacity=".55"/>
+<circle class="fade" style="--t:1.60s" cx="623.0" cy="190" r="3" fill="#338ced" opacity=".5"/>
+<circle class="fade" style="--t:1.60s" cx="671.6" cy="190" r="3" fill="#338ced" opacity=".5"/>
+<circle class="fade" style="--t:1.60s" cx="681.7" cy="190" r="3" fill="#338ced" opacity=".5"/>
+<circle class="fade" style="--t:1.60s" cx="646.8" cy="190" r="3" fill="#338ced" opacity=".5"/>
+<circle class="fade" style="--t:1.60s" cx="667.9" cy="190" r="3" fill="#338ced" opacity=".5"/>
+<line class="draw" style="--t:0.80s" pathLength="1" x1="277.3" x2="650.2" y1="190" y2="190" stroke="#338ced" stroke-width="2.5" stroke-linecap="round"/>
+<circle cx="269.3" cy="190" r="7" fill="#191919" stroke="#6b6b6b" stroke-width="2.5"/><text class="ink2" x="269.3" y="216" font-size="12.5" text-anchor="middle">86.60%</text>
+<g class="fade" style="--t:1.60s"><circle cx="658.2" cy="190" r="7.5" fill="#338ced" stroke="#191919" stroke-width="2"/><text class="b" x="658.2" y="216" font-size="12.5" text-anchor="middle">95.09%</text><text class="b" x="463.8" y="177" font-size="13" text-anchor="middle">+8.48 pp</text></g>
+<line x1="597.9" x2="597.9" y1="168" y2="202" stroke="#9c9c9c" stroke-width="1.5" stroke-dasharray="3 3"/>
+</svg>

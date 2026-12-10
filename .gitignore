@@ -1,40 +1,29 @@
-# macOS metadata
-.DS_Store
-
-# Python bytecode and tool caches
+# Local downloads, experiment runs and environments
+.local/
+.venv/
 __pycache__/
 *.py[cod]
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-
-# Local virtual environments
-.venv/
-venv/
-env/
-
-# Jupyter autosaves
+*.egg-info/
+wandb/
+.cache/
 .ipynb_checkpoints/
+build/
+dist/
 
-# Local credentials and environment variables
+# Machine settings and credentials
+.DS_Store
+.vscode/
 .env
 .env.*
-!.env.example
+*.pem
 
-# Experiment outputs: only code, Markdown and YAML configs are tracked
-results/*
-!results/final_folds.csv
-wandb/
-*.pickle
-*.pkl
+# Weights and routine logs
 *.pt
-*.npz
-*.json
-*.jsonl
-
-# final cross-validation results, shared with the team
-!results/final_predictions/
-!results/final_predictions/*.npz
-
-# Pretrained word embeddings (large downloads)
-embeddings/
+*.pth
+*.ckpt
+*.safetensors
+*.bin
+*.log
+*.out
+*.pkl
+*.pickle

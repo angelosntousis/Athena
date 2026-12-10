@@ -1,0 +1,13 @@
+# Selected two-layer LSTM: 90.388% OOF accuracy on split seed 3.
+# Selection used these outer-fold scores; this is not an untouched-test estimate.
+encoder: lstm
+embedding: fasttext
+weights: frozen
+hidden_size: 32
+num_layers: 2
+lstm_dropout: 0.1
+classifier_dropout: 0.1
+learning_rate: 0.001
+batch_size: 64
+epochs: 20
+seed: 0

@@ -1,5 +1,0 @@
-# Runtime outputs should not enter the source package.
-*.log
-*.safetensors
-*.bin
-*.ckpt

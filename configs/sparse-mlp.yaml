@@ -1,0 +1,27 @@
+model: mlp
+name: final_mlp_2x256_bigrams_nb
+method: grid
+metric:
+  goal: maximize
+  name: accuracy
+# Selected 2x256 MLP with NB-weighted TF-IDF bigrams; seed-3 OOF accuracy 92.248%.
+parameters:
+  tokenizer:
+    value: bpe32k
+  representation:
+    value: tf-idf-bigrams-nb
+  hidden_layers:
+    value: 2
+  hidden_dim:
+    value: 256
+  dropout_rate:
+    value: 0.1
+  learning_rate:
+    value: 1e-4
+  batch_size:
+    value: 64
+  weight_decay:
+    value: 1e-4
+  # One five-fold run per split seed.
+  split_seeds:
+    values: [3, 5]

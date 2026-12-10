@@ -1,0 +1,9 @@
+# Fine-tuned fastText mean pooling: 89.724% OOF accuracy on split seed 3.
+encoder: embed-and-pool
+embedding: fasttext
+weights: fine-tuned
+classifier_dropout: 0.1
+learning_rate: 0.001
+batch_size: 64
+epochs: 20
+seed: 0
