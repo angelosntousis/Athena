@@ -19,19 +19,21 @@ _Naive Bayes log-count ratios computed on the IMDB training set (word-level toke
 
 NB features capture how strongly each word leans towards a positive or a negative review, an idea that goes back to Wang and Manning (2012), who showed that simple NB features are a surprisingly strong baseline for sentiment.
 
-## What n-grams cannot see
+## What bigrams cannot see
 
-In theory, bigrams cannot see long-range dependencies, so they should miss sarcasm, irony, or doubt followed by praise. We hoped that more advanced deep learning, namely the LSTM, would solve this.
+In theory, bigrams cannot see long-range dependencies and sophisticated order, so they should miss sarcasm, irony, or doubt followed by praise. We hoped that more advanced deep learning, namely the LSTM, would solve this.
 
-Embeddings are a powerful tool to fix that. Why learn the semantics from just a reviews dataset, when we can use pretrained embeddings from the whole internet? This approach seems very reasonable, since embeddings trained on a vastly larger corpus capture more relationships between words and meaning. The choice of embeddings really matters, though. We compared word2vec (Mikolov et al., 2013), GloVe (Pennington et al., 2014) and fastText (Bojanowski et al., 2017; Mikolov et al., 2018). FastText neighbours seem to focus on the plotline and storyline of a film, while for GloVe "plot" also means story and conspiracy.
+Besides LSTM ability to process information in sequence, we also have bet a lot on pretrained semantical meanings: embeddings. Why learn the semantics from just a reviews dataset, when we can use pretrained embeddings from the whole internet? This approach seems very reasonable, since embeddings trained on a vastly larger corpus capture more relationships between words and meaning. The choice of embeddings really matters, though. We compared word2vec (Mikolov et al., 2013), GloVe (Pennington et al., 2014) and fastText (Bojanowski et al., 2017; Mikolov et al., 2018). FastText neighbours seem to focus on the plotline and storyline of a film, while for GloVe "plot" also means story and conspiracy.
 
 ## The shocking failure of the LSTM
 
-Being completely sure that deep learning would easily beat logistic regression with Naive Bayes features (LR), we trained mean pooling and an LSTM on fastText embeddings. We were very surprised by what we found: the results contradicted our beliefs about the LSTM.
+Being completely sure that deep learning would easily beat logistic regression with Naive Bayes features (LR), we trained mean pooling and an LSTM with pretrained embeddings. We were very surprised by what we found, and the results contradicted all our forecasts. 
+
+First, a quick note on the embeddings: with frozen vectors, fastText beat word2vec and GloVe with both encoders (mean pooling: 86.7% vs 84.8% and 83.1%; a one-layer LSTM: 89.4% vs 88.8% and 88.1%), so we used fastText from here on.
 
 Mean pooling cannot use word order, so we expected sequential processing to give the LSTM a large advantage. In practice, it played a much smaller role than we expected.
 
-First, a few words about mean pooling. We first trained it with frozen embeddings and, as expected, the results were poor: 86.74%. This is because word embeddings carry little sentiment information: negative and positive words appear in similar contexts, so their vectors are close to each other. Fine-tuning the embeddings raised accuracy to 89.72%, and the words that shifted most show why: they are sentiment words and numbers (top of the ranking):
+Next, a few words about mean pooling. We first trained it with frozen embeddings and, as expected, the results were poor: 86.74%. This is because word embeddings carry little sentiment information: negative and positive words appear in similar contexts, so their vectors are close to each other. Fine-tuning the embeddings raised accuracy to 89.72%, and the words that shifted most show why: they are sentiment words and numbers (top of the ranking):
 
 | Leans negative in training data | Shift | Leans positive | Shift |
 |:--|--:|:--|--:|
@@ -44,7 +46,7 @@ First, a few words about mean pooling. We first trained it with frozen embedding
 | incoherent | 2.64 | superb | 2.29 |
 | avoid | 2.62 | surprisingly | 2.27 |
 
-Moreover, most shifts point in the same direction in embedding space, and a word's position along this direction correlates with the review label. In other words, mean pooling learned a sentiment direction (specific numbers). The examples below show how the nearest neighbours change:
+Moreover, most shifts point in the same direction in embedding space, and a word's position along this direction correlates with the review label. In other words, mean pooling learned a sentiment direction. The examples below show how the nearest neighbours change:
 
 | Word | Nearest words before (fastText) | Nearest words after fine-tuning |
 |:--|:--|:--|
@@ -52,7 +54,7 @@ Moreover, most shifts point in the same direction in embedding space, and a word
 | good | great, bad, decent, nice, excellent, lousy | great, nice, excellent, terrific, fantastic, decent |
 | avoid | avoiding, avoided, prevent, eliminate, reduce | avoiding, avoided, worst, instead, awful |
 
-Since we did not expect much from mean pooling, we put our hopes on the LSTM. However, its results were disappointing: with frozen embeddings it reached 90.39%, below the LR's 91.93%. The table below shows how often the two models agree:
+Since we did not expect much from mean pooling, we put our hopes on the LSTM. However, its results were disappointing: our best LSTM (two layers, frozen embeddings) reached 90.39%, below the LR's 91.93%. The table below shows how often the two models agree:
 
 | | LSTM right | LSTM wrong | Total |
 |:--|--:|--:|--:|
@@ -64,20 +66,25 @@ Trying to understand where the LSTM falls behind, we had Claude Haiku annotate 1
 
 | Category | What it means | Share | LR | LSTM | LR − LSTM | Share of LR's lead |
 |:--|:--|--:|--:|--:|--:|--:|
-| Clear | Straightforward verdict, no reversal | 72% | 95.6 | 94.9 | +0.7 | 32% |
-| Mixed | Pros and cons weighed against each other | 13% | 81.0 | 76.4 | +4.5 | 36% |
-| Irony | Words mean the opposite (sarcasm, "so bad it's good") | 4.6% | 86.0 | 79.4 | +6.6 | 18% |
+| Clear | Straightforward verdict, no reversal | 72% | 95.6 | 94.9 | +0.7* | 32% |
+| Mixed | Pros and cons weighed against each other | 13% | 81.0 | 76.4 | +4.5* | 36% |
+| Irony | Words mean the opposite (sarcasm, "so bad it's good") | 4.6% | 86.0 | 79.4 | +6.6* | 18% |
 | Plot | Mostly plot summary, short verdict | 3.4% | 85.0 | 85.0 | 0.0 | 0% |
 | Turn | Starts one way, then reverses | 3.4% | 83.0 | 83.9 | −0.9 | −2% |
-| Other target | Much of the praise or criticism is aimed at something else (the book, other films, critics) | 2.9% | 78.6 | 72.1 | +6.5 | 12% |
+| Other target | Much of the praise or criticism is aimed at something else (the book, other films, critics) | 2.9% | 78.6 | 72.1 | +6.5* | 12% |
 | No verdict | No opinion of the film (questions, gossip) | 0.6% | 81.0 | 71.4 | +9.5 | 4% |
-| **All** | | 100% | 91.9 | 90.2 | +1.6 | 100% |
+| **All** | | 100% | 91.9 | 90.2 | +1.6* | 100% |
+
+Accuracy in % on the 10,000 annotated reviews, so the totals differ slightly from the full-data numbers above. \* marks a gap whose 95% bootstrap confidence interval excludes zero.
 
 As we see, the LR's largest significant leads over the LSTM come from mixed and ironic reviews, and from reviews where much of the sentiment is about something other than the film. The length of the review does not explain the gap: it is largest on the shortest reviews. The weakness on other-target reviews is consistent with Tang et al. (2016), who found that a standard LSTM does not perform well when the sentiment depends on which target is being judged, because it builds one representation of the whole text without regard to the target.
 
+## Standing on the shoulders of giants
+Our final bet to beat the LR were the all-powerful Transformers. They have been trained on a vast corpus of text, and a master's student working on an NLP project doesn't have the compute, the tricks or the time to do that amount of pretraining. So why not use it to our advantage and fine-tune it on our specific task? 
+
 ## Even prompted Transformers struggle to beat LR
 
-Our final bet to beat the LR was the all-powerful Transformer. We took Qwen3.5 models (Qwen Team, 2026) of two sizes, 0.8B and 2B, and tried zero-shot and few-shot prompting. Again, the LR proved surprisingly competitive!
+We took Qwen3.5 models (Qwen Team, 2026) of two sizes, 0.8B and 2B, and first tried zero-shot and few-shot prompting. Again, the LR proved surprisingly competitive!
 
 | Model | Prompting | Accuracy |
 |:--|:--|--:|
@@ -89,16 +96,15 @@ Our final bet to beat the LR was the all-powerful Transformer. We took Qwen3.5 m
 | Qwen3.5-2B | 1 example per class | 92.95% ± 0.71 |
 | Qwen3.5-2B | 2 examples per class | 92.69% ± 0.75 |
 
-All rows use the same five folds (split seed 0). ± is the standard deviation across folds. Few-shot rows use randomly drawn examples in random order and the multiple-choice prompt.
+All rows use the same five folds (split seed 0). These differ from the folds used above, which is why the LR scores 91.86% here instead of 91.93%. ± is the standard deviation across folds. Few-shot rows use randomly drawn examples in random order and the multiple-choice prompt.
 
-As we see, zero-shot Qwen3.5-0.8B with its best prompt comes close to the LR (90.98% vs 91.86%). Moreover, few-shot prompting actively hurts its performance. Only the 2B model beats the LR, and few-shot examples slightly lower its accuracy rather than improving it.
+As we see, zero-shot Qwen3.5-0.8B with its best prompt comes close to the LR (90.98% vs 91.86%). Moreover, few-shot prompting actively hurts its performance. Only the 2B model beats the LR, and few-shot examples slightly lower its accuracy rather than improving it. This is consistent with Wei et al. (2023), who found that language models of different sizes use in-context examples differently: smaller models rely mostly on what they learned in pretraining, while larger ones learn more from the examples in the prompt.
 
-## Standing on the shoulders of giants
-
-Pretrained language models are very powerful. They have been trained on a vast corpus of text, and a master's student working on an NLP project doesn't have the compute, the tricks or the time to do that amount of pretraining. So why not use it to our advantage and fine-tune it on our specific task? We used the Qwen3.5 models (Qwen Team, 2026) in two sizes, 0.8B and 2B. LoRA (Hu et al., 2022) is a foundational technique that captures this idea. By training only a small number of parameters (0.4% of the 2B model), we beat our naive approach and got the highest accuracy on our dataset, 95.1%, but with about a billion times more compute. The technique is also free at inference time: we simply merge the frozen weights with the two small matrices trained on our task, so test time has no extra overhead.
+## Going nuclear: LoRA
+After modest results of prompting tricks, we moved to the last resort: fine-tuning. LoRA (Hu et al., 2022) is a foundational technique that captures this idea. By training only a small number of parameters (0.4% of the 2B model), we beat our naive approach and got the highest accuracy on our dataset, 95.1%, but with about a billion times more compute. The technique is also free at inference time: we simply merge the frozen weights with the two small matrices trained on our task, so test time has no extra overhead.
 
 ![Accuracy of all our approaches compared to the sparse baseline](assets/blog/2026/group50/ladder.png)
-_Best result from each family of models. The dashed line is our bigram + NB MLP. Only the 2B prompted model and the LoRA models get past it (error bars: standard deviation over five folds)._
+_Best result from each family of models. The dashed line is our best sparse model, the bigram + NB MLP (92.25%). Only the 2B prompted model and the LoRA models get past it (error bars for LoRA: standard deviation over five folds)._
 
 ## Who tells us which model is better?
 
@@ -120,7 +126,8 @@ So sometimes you don't need to overinvest in compute; maybe there are clever way
 - Sennrich, R., Haddow, B., & Birch, A. (2016). Neural Machine Translation of Rare Words with Subword Units. _Proceedings of the 54th Annual Meeting of the Association for Computational Linguistics (ACL)_, 1715–1725.
 - Tang, D., Qin, B., Feng, X., & Liu, T. (2016). Effective LSTMs for Target-Dependent Sentiment Classification. _Proceedings of the 26th International Conference on Computational Linguistics (COLING): Technical Papers_, 3298–3307.
 - Wang, S., & Manning, C. D. (2012). Baselines and Bigrams: Simple, Good Sentiment and Topic Classification. _Proceedings of the 50th Annual Meeting of the Association for Computational Linguistics (ACL), Short Papers_, 90–94.
+- Wei, J., Wei, J., Tay, Y., Tran, D., Webson, A., Lu, Y., Chen, X., Liu, H., Huang, D., Zhou, D., & Ma, T. (2023). Larger Language Models Do In-Context Learning Differently. _arXiv preprint arXiv:2303.03846_.
 
 ## AI disclosure
 
-We used Claude (Anthropic) as an AI assistant while writing this post. It corrected the grammar and spelling of our text,and helped us place paragraphs in a sensible order. The ideas, experiments, results and conclusions are our own, and we checked all numbers against our results tables.
+We used Claude (Anthropic) as an AI assistant while writing this post. It corrected the grammar and spelling of our text, and helped us place paragraphs in a sensible order. We also used Claude Haiku (Anthropic) to annotate 10,000 reviews by category, that is, by how each review expresses its verdict (for example clear, mixed or ironic). Haiku did not see the labels, and we used its annotations only to analyse where the models make mistakes. We also used Claude as a coding assistant to help write and debug our experiment and analysis code. The ideas, experiments, results and conclusions are our own, and we checked all numbers against our results tables.
