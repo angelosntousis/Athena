@@ -44,16 +44,16 @@ So sometimes you don't need to overinvest in compute; maybe there are clever way
 
 ## References
 
-- Bojanowski, P., Grave, E., Joulin, A., & Mikolov, T. (2017). Enriching Word Vectors with Subword Information. *Transactions of the Association for Computational Linguistics*, 5, 135–146.
-- Hu, E. J., Shen, Y., Wallis, P., Allen-Zhu, Z., Li, Y., Wang, S., Wang, L., & Chen, W. (2022). LoRA: Low-Rank Adaptation of Large Language Models. *International Conference on Learning Representations (ICLR)*.
-- Maas, A. L., Daly, R. E., Pham, P. T., Huang, D., Ng, A. Y., & Potts, C. (2011). Learning Word Vectors for Sentiment Analysis. *Proceedings of the 49th Annual Meeting of the Association for Computational Linguistics (ACL)*, 142–150.
-- Mikolov, T., Grave, E., Bojanowski, P., Puhrsch, C., & Joulin, A. (2018). Advances in Pre-Training Distributed Word Representations. *Proceedings of the 11th International Conference on Language Resources and Evaluation (LREC)*.
-- Mikolov, T., Sutskever, I., Chen, K., Corrado, G., & Dean, J. (2013). Distributed Representations of Words and Phrases and their Compositionality. *Advances in Neural Information Processing Systems (NeurIPS)*, 26, 3111–3119.
-- Pennington, J., Socher, R., & Manning, C. D. (2014). GloVe: Global Vectors for Word Representation. *Proceedings of the 2014 Conference on Empirical Methods in Natural Language Processing (EMNLP)*, 1532–1543.
-- Qwen Team. (2026). *Qwen3.5-2B* [Language model]. Hugging Face. https://huggingface.co/Qwen/Qwen3.5-2B
-- Sennrich, R., Haddow, B., & Birch, A. (2016). Neural Machine Translation of Rare Words with Subword Units. *Proceedings of the 54th Annual Meeting of the Association for Computational Linguistics (ACL)*, 1715–1725.
-- Wang, S., & Manning, C. D. (2012). Baselines and Bigrams: Simple, Good Sentiment and Topic Classification. *Proceedings of the 50th Annual Meeting of the Association for Computational Linguistics (ACL), Short Papers*, 90–94.
+- Bojanowski, P., Grave, E., Joulin, A., & Mikolov, T. (2017). Enriching Word Vectors with Subword Information. _Transactions of the Association for Computational Linguistics_, 5, 135–146.
+- Hu, E. J., Shen, Y., Wallis, P., Allen-Zhu, Z., Li, Y., Wang, S., Wang, L., & Chen, W. (2022). LoRA: Low-Rank Adaptation of Large Language Models. _International Conference on Learning Representations (ICLR)_.
+- Maas, A. L., Daly, R. E., Pham, P. T., Huang, D., Ng, A. Y., & Potts, C. (2011). Learning Word Vectors for Sentiment Analysis. _Proceedings of the 49th Annual Meeting of the Association for Computational Linguistics (ACL)_, 142–150.
+- Mikolov, T., Grave, E., Bojanowski, P., Puhrsch, C., & Joulin, A. (2018). Advances in Pre-Training Distributed Word Representations. _Proceedings of the 11th International Conference on Language Resources and Evaluation (LREC)_.
+- Mikolov, T., Sutskever, I., Chen, K., Corrado, G., & Dean, J. (2013). Distributed Representations of Words and Phrases and their Compositionality. _Advances in Neural Information Processing Systems (NeurIPS)_, 26, 3111–3119.
+- Pennington, J., Socher, R., & Manning, C. D. (2014). GloVe: Global Vectors for Word Representation. _Proceedings of the 2014 Conference on Empirical Methods in Natural Language Processing (EMNLP)_, 1532–1543.
+- Qwen Team. (2026). _Qwen3.5-2B_ [Language model]. Hugging Face. https://huggingface.co/Qwen/Qwen3.5-2B
+- Sennrich, R., Haddow, B., & Birch, A. (2016). Neural Machine Translation of Rare Words with Subword Units. _Proceedings of the 54th Annual Meeting of the Association for Computational Linguistics (ACL)_, 1715–1725.
+- Wang, S., & Manning, C. D. (2012). Baselines and Bigrams: Simple, Good Sentiment and Topic Classification. _Proceedings of the 50th Annual Meeting of the Association for Computational Linguistics (ACL), Short Papers_, 90–94.
 
 ## AI disclosure
 
-We used Claude (Anthropic) as an AI assistant while writing this post. It corrected the grammar and spelling of our text, helped us place paragraphs in a sensible order, and wrote the code that produced the three figures from our saved results files. The ideas, experiments, results and conclusions are our own, and we checked all numbers against our results tables.
+We used Claude (Anthropic) as an AI assistant while writing this post. It corrected the grammar and spelling of our text,and helped us place paragraphs in a sensible order. The ideas, experiments, results and conclusions are our own, and we checked all numbers against our results tables.
