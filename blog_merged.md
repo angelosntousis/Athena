@@ -1,12 +1,12 @@
-# Title: Sometimes Naive Is Better
+# Sometimes being Naive Is Better
 
 Have you ever sat with friends trying to decide which movie to watch? It can be a draining experience. Why read through all the reviews to figure out whether a movie is good or not? Luckily, machine learning can do this part for us.
 
-We asked ourselves three main questions. Which modelling choices capture the complexity and the relationships in our training data? Does using more and more advanced approaches lead to better results? And finally, how should we evaluate our results?
+We asked ourselves three main questions. Which modelling choices capture the complexity and the relationships in our training data? Do increasingly advanced approaches lead to better results? And finally, how should we evaluate our results?
 
-Our dataset is IMDB (Maas et al., 2011), which is perfect for sentiment analysis. It is well balanced, it has a lot of reviews, and there is no ambiguity in the labels, since neutral reviews (scores of 5 or 6) are left out. 
+Our dataset is IMDB (Maas et al., 2011), the classic sentiment benchmark, which contains 50,000 movie reviews, half positive and half negative, perfectly balanced, as all things should be. Each review comes with a rating out of 10, and ambiguous ratings such as 5 or 6 are discarded. The text is long, informal and full of sarcasm.
 
-This large corpus of text needs some care, though. After discarding useless links, cleaning up the dataset and using the well-known BPE tokenizer (Sennrich et al., 2016), our main choice was how to represent our tokens. After a thorough hyperparameter search, we had a lot of modelling choices to make. We tried token indicators, BoW and TF-IDF, and we discovered that the best way of representing tokens is Bigrams + NB + TF-IDF, which had the highest accuracy among our MLPs and LR.
+This large corpus of text needs some care, though. After discarding useless links, cleaning up the dataset and using the well-known BPE tokenizer (Sennrich et al., 2016), our main choice was how to represent our tokens. After a thorough hyperparameter search, we had a lot of modelling choices to make. We tried token indicators, BoW and TF-IDF, and we discovered that the best way of representing tokens is Bigrams + Naive Bayes + TF-IDF, which had the highest accuracy among our MLPs and LR.
 
 ![Accuracy of each representation for LR and two MLPs](assets/blog/2026/group50/features.png)
 _Out-of-fold accuracy for each representation, averaged over different data splits (error bars show the standard deviation across splits). Going from TF-IDF to bigrams + NB adds about 2 points, much more than swapping LR for a bigger MLP does._
@@ -17,7 +17,7 @@ Bigrams capture the order of two words well, which plays a significant role in I
 ![Naive Bayes log-count ratios for words and their negated bigrams](assets/blog/2026/group50/bigrams.png)
 _Naive Bayes log-count ratios computed on the IMDB training set (word-level tokens, to keep the example readable). On its own, "funny" is almost neutral, but "not funny" is about as negative as "waste" (−2.52). A unigram model can't see this._
 
-NB features capture how strongly each word leans towards a positive or a negative review, an idea that goes back to Wang and Manning (2012), who showed that simple NB features are a surprisingly strong baseline for sentiment.
+Naive Bayes features capture how strongly each word leans towards a positive or a negative review, an idea that goes back to Wang and Manning (2012), who showed that simple NB features are a surprisingly strong baseline for sentiment.
 
 ## What n-grams cannot see
 
@@ -34,44 +34,44 @@ Mean pooling cannot use word order, so we expected sequential processing to give
 First, a few words about mean pooling. We first trained it with frozen embeddings and, as expected, the results were poor: 86.74%. This is because word embeddings carry little sentiment information: negative and positive words appear in similar contexts, so their vectors are close to each other. Fine-tuning the embeddings raised accuracy to 89.72%, and the words that shifted most show why: they are sentiment words and numbers (top of the ranking):
 
 | Leans negative in training data | Shift | Leans positive | Shift |
-|:--|--:|:--|--:|
-| worst | 3.37 | 7 | 2.77 |
-| disappointment | 3.10 | 8 | 2.76 |
-| awful | 2.82 | perfect | 2.47 |
-| mess | 2.71 | refreshing | 2.40 |
-| poorly | 2.69 | today | 2.39 |
-| boring | 2.65 | excellent | 2.32 |
-| incoherent | 2.64 | superb | 2.29 |
-| avoid | 2.62 | surprisingly | 2.27 |
+| :------------------------------ | ----: | :------------- | ----: |
+| worst                           |  3.37 | 7              |  2.77 |
+| disappointment                  |  3.10 | 8              |  2.76 |
+| awful                           |  2.82 | perfect        |  2.47 |
+| mess                            |  2.71 | refreshing     |  2.40 |
+| poorly                          |  2.69 | today          |  2.39 |
+| boring                          |  2.65 | excellent      |  2.32 |
+| incoherent                      |  2.64 | superb         |  2.29 |
+| avoid                           |  2.62 | surprisingly   |  2.27 |
 
 Moreover, most shifts point in the same direction in embedding space, and a word's position along this direction correlates with the review label. In other words, mean pooling learned a sentiment direction (specific numbers). The examples below show how the nearest neighbours change:
 
-| Word | Nearest words before (fastText) | Nearest words after fine-tuning |
-|:--|:--|:--|
-| worst | ugliest, best, terrible, horrible, scariest | awful, horrible, worse, terrible, dreadful |
-| good | great, bad, decent, nice, excellent, lousy | great, nice, excellent, terrific, fantastic, decent |
-| avoid | avoiding, avoided, prevent, eliminate, reduce | avoiding, avoided, worst, instead, awful |
+| Word  | Nearest words before (fastText)               | Nearest words after fine-tuning                     |
+| :---- | :-------------------------------------------- | :-------------------------------------------------- |
+| worst | ugliest, best, terrible, horrible, scariest   | awful, horrible, worse, terrible, dreadful          |
+| good  | great, bad, decent, nice, excellent, lousy    | great, nice, excellent, terrific, fantastic, decent |
+| avoid | avoiding, avoided, prevent, eliminate, reduce | avoiding, avoided, worst, instead, awful            |
 
 Since we did not expect much from mean pooling, we put our hopes on the LSTM. However, its results were disappointing: with frozen embeddings it reached 90.39%, below the LR's 91.93%. The table below shows how often the two models agree:
 
-| | LSTM right | LSTM wrong | Total |
-|:--|--:|--:|--:|
+|              |      LSTM right |    LSTM wrong |  Total |
+| :----------- | --------------: | ------------: | -----: |
 | **LR right** | 21,728 (86.91%) | 1,255 (5.02%) | 91.93% |
-| **LR wrong** | 869 (3.48%) | 1,148 (4.59%) | 8.07% |
-| **Total** | 90.39% | 9.61% | 25,000 |
+| **LR wrong** |     869 (3.48%) | 1,148 (4.59%) |  8.07% |
+| **Total**    |          90.39% |         9.61% | 25,000 |
 
 Trying to understand where the LSTM falls behind, we had Claude Haiku annotate 10,000 reviews (two of the five folds) by how each review expresses its verdict. Haiku did not see the labels. We then compared the two models within each category.
 
-| Category | What it means | Share | LR | LSTM | LR − LSTM | Share of LR's lead |
-|:--|:--|--:|--:|--:|--:|--:|
-| Clear | Straightforward verdict, no reversal | 72% | 95.6 | 94.9 | +0.7 | 32% |
-| Mixed | Pros and cons weighed against each other | 13% | 81.0 | 76.4 | +4.5 | 36% |
-| Irony | Words mean the opposite (sarcasm, "so bad it's good") | 4.6% | 86.0 | 79.4 | +6.6 | 18% |
-| Plot | Mostly plot summary, short verdict | 3.4% | 85.0 | 85.0 | 0.0 | 0% |
-| Turn | Starts one way, then reverses | 3.4% | 83.0 | 83.9 | −0.9 | −2% |
-| Other target | Much of the praise or criticism is aimed at something else (the book, other films, critics) | 2.9% | 78.6 | 72.1 | +6.5 | 12% |
-| No verdict | No opinion of the film (questions, gossip) | 0.6% | 81.0 | 71.4 | +9.5 | 4% |
-| **All** | | 100% | 91.9 | 90.2 | +1.6 | 100% |
+| Category     | What it means                                                                               | Share |   LR | LSTM | LR − LSTM | Share of LR's lead |
+| :----------- | :------------------------------------------------------------------------------------------ | ----: | ---: | ---: | --------: | -----------------: |
+| Clear        | Straightforward verdict, no reversal                                                        |   72% | 95.6 | 94.9 |      +0.7 |                32% |
+| Mixed        | Pros and cons weighed against each other                                                    |   13% | 81.0 | 76.4 |      +4.5 |                36% |
+| Irony        | Words mean the opposite (sarcasm, "so bad it's good")                                       |  4.6% | 86.0 | 79.4 |      +6.6 |                18% |
+| Plot         | Mostly plot summary, short verdict                                                          |  3.4% | 85.0 | 85.0 |       0.0 |                 0% |
+| Turn         | Starts one way, then reverses                                                               |  3.4% | 83.0 | 83.9 |      −0.9 |                −2% |
+| Other target | Much of the praise or criticism is aimed at something else (the book, other films, critics) |  2.9% | 78.6 | 72.1 |      +6.5 |                12% |
+| No verdict   | No opinion of the film (questions, gossip)                                                  |  0.6% | 81.0 | 71.4 |      +9.5 |                 4% |
+| **All**      |                                                                                             |  100% | 91.9 | 90.2 |      +1.6 |               100% |
 
 As we see, the LR's largest significant leads over the LSTM come from mixed and ironic reviews, and from reviews where much of the sentiment is about something other than the film. The length of the review does not explain the gap: it is largest on the shortest reviews. The weakness on other-target reviews is consistent with Tang et al. (2016), who found that a standard LSTM does not perform well when the sentiment depends on which target is being judged, because it builds one representation of the whole text without regard to the target.
 
@@ -79,15 +79,15 @@ As we see, the LR's largest significant leads over the LSTM come from mixed and 
 
 Our final bet to beat the LR was the all-powerful Transformer. We took Qwen3.5 models (Qwen Team, 2026) of two sizes, 0.8B and 2B, and tried zero-shot and few-shot prompting. Again, the LR proved surprisingly competitive!
 
-| Model | Prompting | Accuracy |
-|:--|:--|--:|
-| LR (TF-IDF bigrams + NB) | — | 91.86% |
-| Qwen3.5-0.8B | Zero-shot, best prompt | 90.98% ± 0.30 |
-| Qwen3.5-0.8B | 1 example per class | 84.23% ± 3.82 |
-| Qwen3.5-0.8B | 2 examples per class | 73.80% ± 9.07 |
-| Qwen3.5-2B | Zero-shot, best prompt | 93.77% ± 0.42 |
-| Qwen3.5-2B | 1 example per class | 92.95% ± 0.71 |
-| Qwen3.5-2B | 2 examples per class | 92.69% ± 0.75 |
+| Model                    | Prompting              |      Accuracy |
+| :----------------------- | :--------------------- | ------------: |
+| LR (TF-IDF bigrams + NB) | —                      |        91.86% |
+| Qwen3.5-0.8B             | Zero-shot, best prompt | 90.98% ± 0.30 |
+| Qwen3.5-0.8B             | 1 example per class    | 84.23% ± 3.82 |
+| Qwen3.5-0.8B             | 2 examples per class   | 73.80% ± 9.07 |
+| Qwen3.5-2B               | Zero-shot, best prompt | 93.77% ± 0.42 |
+| Qwen3.5-2B               | 1 example per class    | 92.95% ± 0.71 |
+| Qwen3.5-2B               | 2 examples per class   | 92.69% ± 0.75 |
 
 All rows use the same five folds (split seed 0). ± is the standard deviation across folds. Few-shot rows use randomly drawn examples in random order and the multiple-choice prompt.
 
@@ -104,12 +104,14 @@ _Best result from each family of models. The dashed line is our bigram + NB MLP.
 
 Evaluation is very important for sentiment analysis. Is a small percentage gain in accuracy enough to say that one model performs better than another? Why stick to the old frequentist way of thinking, when we can capture uncertainty properly by building it into our analysis? ROPE (region of practical equivalence) and Monte Carlo sampling capture uncertainty better than a mere confidence interval.
 
-Here is an example from our own experiments. Pretrained fastText vectors that we fine-tune reached 89.72% with mean pooling, while the same model with random vectors reached 89.63%. That is a difference of only 23 reviews out of 25,000. A Bayesian logistic model of which reviews each encoder gets right put the gap at +0.06 points, with a 95% interval from −1.1 to +1.3. The interval covers zero and is wide in both directions. So we cannot claim that pretraining helps here, but we cannot claim that it doesn't help either. A single accuracy number would have hidden all of this.
+![Accuracy gain from changing the features versus changing the model](assets/blog/2026/group50/gains.png)
+_Accuracy gain from changing the features (blue) versus changing the model (orange). The grey zone is the ROPE: gains under 0.5 points are too small to matter. A Bayesian analysis (Benavoli et al., 2017) agrees: the feature changes are clearly better, and the model changes are practically equal._
 
-So sometimes you don't need to overinvest in compute; maybe there are clever ways of modelling your problem.
+So sometimes you don't need to overinvest in compute. Maybe there are clever ways of modelling your problem.
 
 ## References
 
+- Benavoli, A., Corani, G., Demšar, J., & Zaffalon, M. (2017). Time for a Change: a Tutorial for Comparing Multiple Classifiers Through Bayesian Analysis. _Journal of Machine Learning Research_, 18(77), 1–36.
 - Bojanowski, P., Grave, E., Joulin, A., & Mikolov, T. (2017). Enriching Word Vectors with Subword Information. _Transactions of the Association for Computational Linguistics_, 5, 135–146.
 - Hu, E. J., Shen, Y., Wallis, P., Allen-Zhu, Z., Li, Y., Wang, S., Wang, L., & Chen, W. (2022). LoRA: Low-Rank Adaptation of Large Language Models. _International Conference on Learning Representations (ICLR)_.
 - Maas, A. L., Daly, R. E., Pham, P. T., Huang, D., Ng, A. Y., & Potts, C. (2011). Learning Word Vectors for Sentiment Analysis. _Proceedings of the 49th Annual Meeting of the Association for Computational Linguistics (ACL)_, 142–150.
