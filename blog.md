@@ -2,11 +2,11 @@ Title: Sometimes Naive Is Better
 
 Have you ever sat with friends trying to decide which movie to watch? It can be a draining experience. Why read through all the reviews to figure out whether a movie is good or not? Luckily, machine learning can do this part for us.
 
-We asked ourselves four main questions. How can we clean our dataset and train the tokenizer on it? Which modelling choices capture the complexity and the relationships in our training data? How can we use LLMs to help us with our task? And finally, how should we evaluate our results?
+We tried to answer these questions for our project. How can we clean our dataset and train the tokenizer on it? Which modelling choices capture the complexity and the relationships in our training data? How can we use LLMs to help us with our task? And finally, how should we evaluate our results?
 
 Our dataset is IMDB (Maas et al., 2011), which is perfect for sentiment analysis. It is well balanced, it has a lot of reviews, and there is no ambiguity in the labels, since neutral reviews (scores of 5 or 6) are left out. Another thing to notice is that some reviews contain the movie's rating inside the text, so there is a label leak in our training data.
 
-This large corpus of text needs some care, though. After discarding useless links, cleaning up the dataset and using the well-known BPE tokenizer (Sennrich et al., 2016), our main choice was how to represent our tokens. After a thorough hyperparameter search, we had a lot of modelling choices to make. We tried token indicators, BoW and TF-IDF, and we discovered that the best way of representing tokens is Bigrams + NB + TF-IDF, which had the highest accuracy among our MLPs and LR.
+This large corpus of text needs some care, though. After discarding useless links, cleaning up the dataset and using the well-known BPE tokenizer (Sennrich et al., 2016), our main choice was how to represent our tokens. After a thorough hyperparameter search, we had a lot of modelling choices to make. We tried token indicators, BoW and TF-IDF, and we discovered that the best way of representing tokens is Bigrams + Naive Bayes (NB) + TF-IDF, which had the highest accuracy among our MLPs and LR.
 
 ![Accuracy of each representation for LR and two MLPs](assets/blog/2026/group50/features.png)
 _Out-of-fold accuracy for each representation, averaged over different data splits (error bars show the standard deviation across splits). Going from TF-IDF to bigrams + NB adds about 2 points, much more than swapping LR for a bigger MLP does._
@@ -56,4 +56,4 @@ So sometimes you don't need to overinvest in compute; maybe there are clever way
 
 ## AI disclosure
 
-We used Claude (Anthropic) as an AI assistant while writing this post. It corrected the grammar and spelling of our text,and helped us place paragraphs in a sensible order. The ideas, experiments, results and conclusions are our own, and we checked all numbers against our results tables.
+We used Anthropic's Claude to help draft and revise portions of the manuscript for clarity and flow. We also used Claude Code as an assistive tool for code generation. The authors reviewed and verified all AI-assisted content and code, and take full responsibility for the final manuscript and implementation.
