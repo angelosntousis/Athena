@@ -56,4 +56,4 @@ So sometimes you don't need to overinvest in compute; maybe there are clever way
 
 ## AI disclosure
 
-We used Claude (Anthropic) as an AI assistant while writing this post. It corrected the grammar and spelling of our text,and helped us place paragraphs in a sensible order. The ideas, experiments, results and conclusions are our own, and we checked all numbers against our results tables.
+We used Anthropic's Claude to help draft and revise portions of the manuscript for clarity and flow. We also used Claude Code as an assistive tool for code generation. The authors reviewed and verified all AI-assisted content and code, and take full responsibility for the final manuscript and implementation.
